@@ -120,9 +120,9 @@ class DecideLogicTest {
         val record = DecisionRecord(
             id = "rec_1",
             kind = DecisionKind.DICE,
-            title = "2×D20",
-            resultText = "27",
-            detail = "19 + 8",
+            title = "2×D12",
+            resultText = "19",
+            detail = "11 + 8",
             timestampMs = 1765432100000L
         )
         val parsedRecord = DecisionRecord.fromJson(record.toJson())
@@ -138,6 +138,11 @@ class DecideLogicTest {
         )
         val parsedCoin = DecisionRecord.fromJson(coinRecord.toJson())
         assertEquals(coinRecord, parsedCoin)
+    }
+
+    @Test
+    fun dieTypes_matchSupportedPolyhedra() {
+        assertEquals(listOf(4, 6, 8, 10, 12), DieType.entries.map { it.sides })
     }
 
     @Test

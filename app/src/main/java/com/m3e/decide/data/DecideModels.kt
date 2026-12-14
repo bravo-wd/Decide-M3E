@@ -16,8 +16,7 @@ enum class DieType(val sides: Int, val label: String) {
     D6(6, "D6"),
     D8(8, "D8"),
     D10(10, "D10"),
-    D12(12, "D12"),
-    D20(20, "D20")
+    D12(12, "D12")
 }
 
 enum class DecisionKind { WHEEL, DICE, COIN }

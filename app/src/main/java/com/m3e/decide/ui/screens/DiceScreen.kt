@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -20,9 +19,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -68,7 +64,6 @@ import com.m3e.decide.data.DecisionRecord
 import com.m3e.decide.data.DieType
 import com.m3e.decide.haptics.DecideHaptics
 import com.m3e.decide.ui.components.CtaButton
-import com.m3e.decide.ui.components.OrionChoice
 import com.m3e.decide.ui.components.OrionConnectedGroup
 import com.m3e.decide.ui.components.OrionHeaderAction
 import com.m3e.decide.ui.components.OrionStatHero
@@ -242,20 +237,27 @@ fun DiceScreen(
             }
         )
 
-        // Die Type Selector (Orion Choice ToggleButtons)
-        LazyRow(
-            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            modifier = Modifier.fillMaxWidth()
+        // Die Type Selector (4 / 6 / 8 / 10 / 12 connected bar)
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            items(DieType.entries) { type ->
-                OrionChoice(
-                    selected = type == dieType,
-                    label = type.label,
-                    enabled = !isRolling,
-                    onClick = { selectDieType(type) }
-                )
-            }
+            Text(
+                text = strings.dieTypeLabel,
+                style = MaterialTheme.typography.labelLarge,
+                color = cs.onSurfaceVariant
+            )
+            OrionConnectedGroup(
+                items = DieType.entries,
+                selected = dieType,
+                label = { it.sides.toString() },
+                enabled = !isRolling,
+                onSelect = { selectDieType(it) },
+                modifier = Modifier.weight(1f)
+            )
         }
 
         // Dice Count Selector (Orion Connected ToggleGroup)
@@ -390,11 +392,18 @@ fun DiceScreen(
 
         Spacer(Modifier.height(12.dp))
 
-        // Orion-Store StatHero Result Summary
+        // Orion-Store StatHero Result Summary + RvSystem Watermark & Badges
         OrionStatHero(
             caption = strings.diceTotalLabel,
             value = sum.toString(),
-            detail = if (dieCount > 1) values.joinToString(" + ") else dieType.label,
+            detail = if (dieCount > 1) values.joinToString(" + ") else null,
+            watermarkIcon = Icons.Rounded.Casino,
+            badges = buildList {
+                add("${dieCount}×${dieType.label}")
+                if (lockedIndices.isNotEmpty()) {
+                    add(strings.diceLockedBadge(lockedIndices.size))
+                }
+            },
             accentColor = cs.primary,
             isOledActive = isOledActive,
             trailing = {
@@ -448,7 +457,6 @@ private fun DieTile(
         DieType.D8 -> MaterialShapes.Diamond.toShape()
         DieType.D10 -> MaterialShapes.Cookie6Sided.toShape()
         DieType.D12 -> MaterialShapes.Pentagon.toShape()
-        DieType.D20 -> MaterialShapes.Cookie7Sided.toShape()
     }
 
     val containerColor = if (locked) cs.primaryContainer else cs.surfaceContainerHighest

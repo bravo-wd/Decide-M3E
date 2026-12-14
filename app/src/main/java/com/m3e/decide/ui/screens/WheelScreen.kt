@@ -574,7 +574,8 @@ fun WheelScreen(
                 OrionStatHero(
                     caption = strings.wheelResultTitle,
                     value = item.label,
-                    detail = if (item.clampedWeight() > 1) "${item.clampedWeight()}x" else null,
+                    watermarkIcon = Icons.Rounded.DonutLarge,
+                    badges = if (item.clampedWeight() > 1) listOf("${item.clampedWeight()}x") else emptyList(),
                     accentColor = cs.primary,
                     isOledActive = isOledActive,
                     leading = {

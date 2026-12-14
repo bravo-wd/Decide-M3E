@@ -19,11 +19,14 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -65,6 +68,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -372,12 +376,24 @@ fun OrionSection(
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 6.dp)
     ) {
-        Text(
-            text = title,
-            style = MaterialTheme.typography.titleSmallEmphasized,
-            color = titleFg,
-            modifier = Modifier.padding(start = 16.dp, top = 6.dp, bottom = 8.dp)
-        )
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.padding(start = 12.dp, top = 6.dp, bottom = 8.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(width = 4.dp, height = 16.dp)
+                    .clip(RoundedCornerShape(2.dp))
+                    .background(titleFg)
+            )
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleSmallEmphasized,
+                color = titleFg,
+                fontWeight = FontWeight.Bold
+            )
+        }
         Surface(
             shape = PulseCurveShapes.CardRound,
             color = Color.Transparent,
@@ -457,7 +473,7 @@ fun OrionToggle(
     )
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalLayoutApi::class)
 @Composable
 fun OrionStatHero(
     caption: String,
@@ -466,6 +482,8 @@ fun OrionStatHero(
     isOledActive: Boolean,
     modifier: Modifier = Modifier,
     detail: String? = null,
+    watermarkIcon: ImageVector? = null,
+    badges: List<String> = emptyList(),
     leading: (@Composable () -> Unit)? = null,
     trailing: (@Composable () -> Unit)? = null
 ) {
@@ -483,53 +501,96 @@ fun OrionStatHero(
             .fillMaxWidth()
             .padding(horizontal = 16.dp)
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 18.dp, vertical = 16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(14.dp)
-        ) {
-            leading?.invoke()
-
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = caption,
-                    style = MaterialTheme.typography.labelLarge,
-                    color = fg.copy(alpha = 0.78f)
+        Box(modifier = Modifier.fillMaxWidth()) {
+            watermarkIcon?.let { icon ->
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = if (isOledActive) accentColor else fg,
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .offset(x = 12.dp, y = 20.dp)
+                        .size(112.dp)
+                        .alpha(0.11f)
                 )
-                AnimatedContent(
-                    targetState = value,
-                    transitionSpec = {
-                        (slideInVertically { it } + fadeIn()) togetherWith
-                            (slideOutVertically { -it } + fadeOut())
-                    },
-                    label = "stat_hero_val"
-                ) { target ->
-                    Text(
-                        text = target,
-                        style = MaterialTheme.typography.headlineMediumEmphasized.copy(
-                            fontFeatureSettings = "tnum"
-                        ),
-                        fontWeight = FontWeight.ExtraBold,
-                        color = fg,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-                if (!detail.isNullOrBlank()) {
-                    Text(
-                        text = detail,
-                        style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
-                        color = fg.copy(alpha = 0.78f),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.padding(top = 2.dp)
-                    )
-                }
             }
 
-            trailing?.invoke()
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 18.dp, vertical = 16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
+                leading?.invoke()
+
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = caption,
+                        style = MaterialTheme.typography.labelLarge,
+                        color = fg.copy(alpha = 0.78f)
+                    )
+                    AnimatedContent(
+                        targetState = value,
+                        transitionSpec = {
+                            (slideInVertically { it } + fadeIn()) togetherWith
+                                (slideOutVertically { -it } + fadeOut())
+                        },
+                        label = "stat_hero_val"
+                    ) { target ->
+                        Text(
+                            text = target,
+                            style = MaterialTheme.typography.headlineMediumEmphasized.copy(
+                                fontFeatureSettings = "tnum"
+                            ),
+                            fontWeight = FontWeight.ExtraBold,
+                            color = fg,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                    if (!detail.isNullOrBlank()) {
+                        Text(
+                            text = detail,
+                            style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
+                            color = fg.copy(alpha = 0.78f),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.padding(top = 2.dp)
+                        )
+                    }
+                    if (badges.isNotEmpty()) {
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp),
+                            modifier = Modifier.padding(top = 8.dp)
+                        ) {
+                            badges.forEachIndexed { idx, badge ->
+                                val pillBg = if (idx == 0) {
+                                    cs.primary.copy(alpha = if (isOledActive) 0.25f else 0.14f)
+                                } else {
+                                    cs.surfaceContainerHighest.copy(alpha = if (isOledActive) 0.8f else 0.65f)
+                                }
+                                Box(
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(8.dp))
+                                        .background(pillBg)
+                                        .padding(horizontal = 10.dp, vertical = 4.dp)
+                                ) {
+                                    Text(
+                                        text = badge,
+                                        style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
+                                        fontWeight = FontWeight.Bold,
+                                        color = if (idx == 0) fg else cs.onSurface
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+
+                trailing?.invoke()
+            }
         }
     }
 }

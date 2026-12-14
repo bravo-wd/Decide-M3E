@@ -6,15 +6,6 @@ import com.m3e.decide.data.AppLanguage
 import com.m3e.decide.data.PulseColorSeed
 import com.m3e.decide.data.ThemeMode
 
-data class CoinPresetSpec(
-    val id: String,
-    val chipLabel: String,
-    val headsLabel: String,
-    val tailsLabel: String,
-    val headsShort: String,
-    val tailsShort: String
-)
-
 data class AppStrings(
     val isEnglish: Boolean,
     val appTitle: String,
@@ -50,10 +41,15 @@ data class AppStrings(
     val diceTapToLockHint: String,
     val shakeHint: String,
     val coinCountLabel: String,
-    val coinPresets: List<CoinPresetSpec>,
+    val coinHeadsLabel: String,
+    val coinTailsLabel: String,
+    val coinHeadsShort: String,
+    val coinTailsShort: String,
+    val coinHeadsBadge: (Int) -> String,
+    val coinTailsBadge: (Int) -> String,
     val coinTapToFlipHint: String,
+    val coinTapOrShakeHint: String,
     val coinResultTitle: String,
-    val coinSessionStats: (Int, Int) -> String,
     val coinResetStats: String,
     val btnFlipCoin: String,
     val historyTitle: String,
@@ -154,14 +150,15 @@ private val ZhStrings = AppStrings(
     diceTapToLockHint = "点击骰子可锁定点数",
     shakeHint = "摇一摇可投掷",
     coinCountLabel = "枚数",
-    coinPresets = listOf(
-        CoinPresetSpec("classic", "正 / 反", "正面", "反面", "正", "反"),
-        CoinPresetSpec("yesno", "是 / 否", "是", "否", "是", "否"),
-        CoinPresetSpec("goskip", "去 / 不去", "去", "不去", "去", "否")
-    ),
-    coinTapToFlipHint = "点击硬币或摇一摇",
+    coinHeadsLabel = "正面",
+    coinTailsLabel = "反面",
+    coinHeadsShort = "正",
+    coinTailsShort = "反",
+    coinHeadsBadge = { h -> "正 $h" },
+    coinTailsBadge = { t -> "反 $t" },
+    coinTapToFlipHint = "点击硬币抛掷",
+    coinTapOrShakeHint = "点击硬币或摇一摇",
     coinResultTitle = "掷币结果",
-    coinSessionStats = { h, t -> "正面 $h · 反面 $t" },
     coinResetStats = "清零",
     btnFlipCoin = "抛硬币",
     historyTitle = "历史记录",
@@ -227,14 +224,15 @@ private val EnStrings = AppStrings(
     diceTapToLockHint = "Tap any die to lock",
     shakeHint = "Shake phone to roll",
     coinCountLabel = "Coins",
-    coinPresets = listOf(
-        CoinPresetSpec("classic", "Heads / Tails", "Heads", "Tails", "H", "T"),
-        CoinPresetSpec("yesno", "Yes / No", "Yes", "No", "Y", "N"),
-        CoinPresetSpec("goskip", "Go / Skip", "Go", "Skip", "GO", "NO")
-    ),
-    coinTapToFlipHint = "Tap coin or shake",
+    coinHeadsLabel = "Heads",
+    coinTailsLabel = "Tails",
+    coinHeadsShort = "H",
+    coinTailsShort = "T",
+    coinHeadsBadge = { h -> "Heads $h" },
+    coinTailsBadge = { t -> "Tails $t" },
+    coinTapToFlipHint = "Tap coin to flip",
+    coinTapOrShakeHint = "Tap coin or shake",
     coinResultTitle = "Result",
-    coinSessionStats = { h, t -> "Heads $h · Tails $t" },
     coinResetStats = "Reset",
     btnFlipCoin = "Flip Coin",
     historyTitle = "History",
