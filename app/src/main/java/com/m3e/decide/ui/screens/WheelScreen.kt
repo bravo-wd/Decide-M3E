@@ -16,7 +16,6 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -88,7 +87,6 @@ import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
@@ -115,8 +113,6 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 import java.util.UUID
 import kotlin.math.PI
-import kotlin.math.abs
-import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.sin
 
@@ -471,8 +467,6 @@ fun WheelScreen(
                     modifier = Modifier.size(296.dp),
                     contentAlignment = Alignment.Center
                 ) {
-                    var cumulativeDrag by remember { mutableStateOf(0f) }
-
                     SpinWheelCanvas(
                         items = activeItems,
                         sliceColors = sliceColors,
@@ -482,41 +476,6 @@ fun WheelScreen(
                         modifier = Modifier
                             .size(278.dp)
                             .align(Alignment.BottomCenter)
-                            .pointerInput(isSpinning, activeItems) {
-                                if (isSpinning) return@pointerInput
-                                val cx = size.width / 2f
-                                val cy = size.height / 2f
-                                val minHubRadiusPx = 30.dp.toPx()
-                                detectDragGestures(
-                                    onDragStart = { cumulativeDrag = 0f },
-                                    onDragEnd = {
-                                        if (cumulativeDrag > 22f) {
-                                            launchSpin(extraVelocityTurns = if (cumulativeDrag > 90f) 2 else 0)
-                                        }
-                                    },
-                                    onDrag = { change, dragAmount ->
-                                        change.consume()
-                                        val prevX = change.position.x - dragAmount.x - cx
-                                        val prevY = change.position.y - dragAmount.y - cy
-                                        val curX = change.position.x - cx
-                                        val curY = change.position.y - cy
-                                        // Ignore near-center touches where angle jumps rapidly
-                                        if (kotlin.math.hypot(curX, curY) < minHubRadiusPx) return@detectDragGestures
-                                        val a1 = atan2(prevY, prevX)
-                                        val a2 = atan2(curY, curX)
-                                        var dDeg = ((a2 - a1) * (180.0 / PI)).toFloat()
-                                        if (dDeg > 180f) dDeg -= 360f
-                                        if (dDeg < -180f) dDeg += 360f
-                                        // One-way clockwise ratchet: disallow counter-clockwise rotation
-                                        if (dDeg > 0f) {
-                                            cumulativeDrag += dDeg
-                                            scope.launch {
-                                                rotationAnim.snapTo(rotationAnim.value + dDeg)
-                                            }
-                                        }
-                                    }
-                                )
-                            }
                     )
 
                     // 12 o'clock spring-animated M3E pointer
