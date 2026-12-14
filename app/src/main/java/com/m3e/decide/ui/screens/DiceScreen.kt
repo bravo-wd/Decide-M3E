@@ -7,7 +7,6 @@ import androidx.compose.animation.core.spring
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -34,16 +33,15 @@ import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.LockOpen
 import androidx.compose.material.icons.rounded.Vibration
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -61,7 +59,6 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.m3e.decide.data.DecideEngine
@@ -71,7 +68,12 @@ import com.m3e.decide.data.DecisionRecord
 import com.m3e.decide.data.DieType
 import com.m3e.decide.haptics.DecideHaptics
 import com.m3e.decide.ui.components.CtaButton
+import com.m3e.decide.ui.components.OrionChoice
+import com.m3e.decide.ui.components.OrionConnectedGroup
+import com.m3e.decide.ui.components.OrionHeaderAction
+import com.m3e.decide.ui.components.OrionStatHero
 import com.m3e.decide.ui.components.PageHeader
+import com.m3e.decide.ui.components.springClick
 import com.m3e.decide.ui.theme.LocalStrings
 import com.m3e.decide.ui.theme.PulseCurveShapes
 import com.m3e.decide.util.RememberShakeEffect
@@ -142,9 +144,7 @@ fun DiceScreen(
 
     fun performRoll() {
         if (isRolling) return
-        val unlockedCount = dieCount - lockedIndices.count { it < dieCount }
-        if (unlockedCount <= 0) {
-            // All dice locked — clear locks so user isn't stuck
+        if (dieCount - lockedIndices.count { it < dieCount } <= 0) {
             lockedIndices = emptySet()
         }
 
@@ -213,7 +213,7 @@ fun DiceScreen(
     }
 
     val scrollState = rememberScrollState()
-    val cardBg = if (isOledActive) Color.Black else cs.surfaceContainerLow
+    val cardBg = if (isOledActive) Color.Black else cs.surfaceContainer
     val cardBorder = if (isOledActive) BorderStroke(1.dp, cs.outlineVariant.copy(alpha = 0.55f)) else null
     val sum = values.sum()
 
@@ -222,7 +222,7 @@ fun DiceScreen(
             .fillMaxSize()
             .verticalScroll(scrollState)
             .navigationBarsPadding()
-            .padding(bottom = 84.dp)
+            .padding(bottom = 86.dp)
     ) {
         PageHeader(
             title = strings.tabDice,
@@ -230,88 +230,55 @@ fun DiceScreen(
             crestIndex = crestIndex,
             crestIcon = Icons.Rounded.Casino,
             trailingAction = {
-                Box {
-                    IconButton(onClick = {
+                OrionHeaderAction(
+                    icon = Icons.Rounded.History,
+                    contentDescription = strings.historyTitle,
+                    showDot = historyCount > 0,
+                    onClick = {
                         DecideHaptics.lightTick(context)
                         onOpenHistory()
-                    }) {
-                        Icon(
-                            imageVector = Icons.Rounded.History,
-                            contentDescription = strings.historyTitle,
-                            tint = cs.onSurfaceVariant
-                        )
                     }
-                    if (historyCount > 0) {
-                        Box(
-                            modifier = Modifier
-                                .align(Alignment.TopEnd)
-                                .padding(top = 10.dp, end = 10.dp)
-                                .size(7.dp)
-                                .clip(CircleShape)
-                                .background(cs.primary)
-                        )
-                    }
-                }
+                )
             }
         )
 
-        // Die Type Selector
+        // Die Type Selector (Orion Choice ToggleButtons)
         LazyRow(
             contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             modifier = Modifier.fillMaxWidth()
         ) {
             items(DieType.entries) { type ->
-                FilterChip(
+                OrionChoice(
                     selected = type == dieType,
-                    onClick = { selectDieType(type) },
-                    label = {
-                        Text(
-                            text = type.label,
-                            fontWeight = if (type == dieType) FontWeight.Bold else FontWeight.Medium
-                        )
-                    },
-                    shape = CircleShape,
-                    colors = FilterChipDefaults.filterChipColors(
-                        selectedContainerColor = cs.primaryContainer,
-                        selectedLabelColor = cs.onPrimaryContainer
-                    )
+                    label = type.label,
+                    enabled = !isRolling,
+                    onClick = { selectDieType(type) }
                 )
             }
         }
 
-        // Dice Count Selector
+        // Dice Count Selector (Orion Connected ToggleGroup)
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp, vertical = 4.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
                 text = strings.dieCountLabel,
                 style = MaterialTheme.typography.labelLarge,
-                color = cs.onSurfaceVariant,
-                modifier = Modifier.padding(end = 4.dp)
+                color = cs.onSurfaceVariant
             )
-            DiceCounts.forEach { count ->
-                val selected = count == dieCount
-                Surface(
-                    shape = CircleShape,
-                    color = if (selected) cs.secondaryContainer else cs.surfaceContainerHigh,
-                    modifier = Modifier
-                        .clip(CircleShape)
-                        .clickable { selectDieCount(count) }
-                ) {
-                    Text(
-                        text = count.toString(),
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                        color = if (selected) cs.onSecondaryContainer else cs.onSurfaceVariant,
-                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp)
-                    )
-                }
-            }
+            OrionConnectedGroup(
+                items = DiceCounts,
+                selected = dieCount,
+                label = { it.toString() },
+                enabled = !isRolling,
+                onSelect = { selectDieCount(it) },
+                modifier = Modifier.weight(1f)
+            )
         }
 
         Spacer(Modifier.height(8.dp))
@@ -423,73 +390,31 @@ fun DiceScreen(
 
         Spacer(Modifier.height(12.dp))
 
-        // Result Summary Card
-        Surface(
-            shape = PulseCurveShapes.CardRound,
-            color = cardBg,
-            border = cardBorder,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp)
-        ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 20.dp, vertical = 14.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = strings.diceTotalLabel,
-                        style = MaterialTheme.typography.labelMedium,
-                        color = cs.onSurfaceVariant
-                    )
-                    Row(
-                        verticalAlignment = Alignment.Bottom,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        Text(
-                            text = sum.toString(),
-                            style = MaterialTheme.typography.headlineLargeEmphasized.copy(
-                                fontFeatureSettings = "tnum"
-                            ),
-                            fontWeight = FontWeight.Bold,
-                            color = cs.primary
-                        )
-                        if (dieCount > 1) {
-                            Text(
-                                text = values.joinToString(" + "),
-                                style = MaterialTheme.typography.bodyMedium.copy(
-                                    fontFeatureSettings = "tnum"
-                                ),
-                                color = cs.onSurfaceVariant,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.padding(bottom = 5.dp)
-                            )
-                        }
-                    }
-                }
-
+        // Orion-Store StatHero Result Summary
+        OrionStatHero(
+            caption = strings.diceTotalLabel,
+            value = sum.toString(),
+            detail = if (dieCount > 1) values.joinToString(" + ") else dieType.label,
+            accentColor = cs.primary,
+            isOledActive = isOledActive,
+            trailing = {
                 AnimatedVisibility(visible = lockedIndices.isNotEmpty()) {
-                    TextButton(
+                    FilledTonalIconButton(
                         onClick = {
                             DecideHaptics.diceLock(context, false)
                             lockedIndices = emptySet()
                         },
-                        enabled = !isRolling
+                        enabled = !isRolling,
+                        shapes = IconButtonDefaults.shapes()
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.LockOpen,
-                            contentDescription = null,
-                            modifier = Modifier.size(16.dp)
+                            contentDescription = strings.btnUnlockAll
                         )
-                        Spacer(Modifier.width(4.dp))
-                        Text(strings.btnUnlockAll)
                     }
                 }
             }
-        }
+        )
 
         Spacer(Modifier.height(14.dp))
 
@@ -532,9 +457,8 @@ private fun DieTile(
     Box(
         modifier = modifier
             .size(tileSize)
-            .clip(shape)
-            .background(containerColor)
-            .clickable(onClick = onClick),
+            .springClick(shape = shape, onClick = onClick)
+            .background(containerColor),
         contentAlignment = Alignment.Center
     ) {
         if (locked) {

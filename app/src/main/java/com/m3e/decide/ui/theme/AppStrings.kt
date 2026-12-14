@@ -73,6 +73,7 @@ data class AppStrings(
     val sectionAppearance: String,
     val settingThemeMode: String,
     val settingColorSeed: String,
+    val settingDynamicColor: String,
     val settingOled: String,
     val settingLanguage: String,
     val sectionData: String,
@@ -91,6 +92,7 @@ data class AppStrings(
         PulseColorSeed.ORION -> if (isEnglish) "Orion" else "星辰"
         PulseColorSeed.OCEAN -> if (isEnglish) "Ocean" else "碧海"
         PulseColorSeed.FOREST -> if (isEnglish) "Forest" else "森林"
+        PulseColorSeed.SUNSET -> if (isEnglish) "Sunset" else "晚霞"
         PulseColorSeed.DYNAMIC -> if (isEnglish) "Dynamic" else "动态"
     }
 
@@ -179,6 +181,7 @@ private val ZhStrings = AppStrings(
     sectionAppearance = "外观",
     settingThemeMode = "深色模式",
     settingColorSeed = "主题色",
+    settingDynamicColor = "动态取色",
     settingOled = "AMOLED 纯黑",
     settingLanguage = "语言",
     sectionData = "数据",
@@ -251,6 +254,7 @@ private val EnStrings = AppStrings(
     sectionAppearance = "Appearance",
     settingThemeMode = "Dark Mode",
     settingColorSeed = "Color Seed",
+    settingDynamicColor = "Material You",
     settingOled = "AMOLED Black",
     settingLanguage = "Language",
     sectionData = "Data",

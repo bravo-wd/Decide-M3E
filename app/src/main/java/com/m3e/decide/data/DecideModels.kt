@@ -9,7 +9,7 @@ enum class ThemeMode { SYSTEM, DARK }
 
 enum class AppLanguage { SYSTEM, ZH, EN }
 
-enum class PulseColorSeed { ORION, OCEAN, FOREST, DYNAMIC }
+enum class PulseColorSeed { ORION, OCEAN, FOREST, SUNSET, DYNAMIC }
 
 enum class DieType(val sides: Int, val label: String) {
     D4(4, "D4"),

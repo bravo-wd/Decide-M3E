@@ -6,7 +6,6 @@ import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -21,7 +20,6 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -33,15 +31,13 @@ import androidx.compose.material.icons.rounded.MonetizationOn
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Vibration
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -58,7 +54,6 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -69,7 +64,12 @@ import com.m3e.decide.data.DecisionKind
 import com.m3e.decide.data.DecisionRecord
 import com.m3e.decide.haptics.DecideHaptics
 import com.m3e.decide.ui.components.CtaButton
+import com.m3e.decide.ui.components.OrionChoice
+import com.m3e.decide.ui.components.OrionConnectedGroup
+import com.m3e.decide.ui.components.OrionHeaderAction
+import com.m3e.decide.ui.components.OrionStatHero
 import com.m3e.decide.ui.components.PageHeader
+import com.m3e.decide.ui.components.springClick
 import com.m3e.decide.ui.theme.CoinPresetSpec
 import com.m3e.decide.ui.theme.LocalStrings
 import com.m3e.decide.ui.theme.PulseCurveShapes
@@ -110,11 +110,9 @@ fun CoinScreen(
     var headsTotal by remember { mutableIntStateOf(0) }
     var tailsTotal by remember { mutableIntStateOf(0) }
 
-    // Per-coin rotation angles so 2-3 coins settle onto distinct target parities cleanly
     val flipProgress = remember { Animatable(1f) }
     var startAngles by remember { mutableStateOf(listOf(0f, 0f, 0f)) }
     var targetAngles by remember { mutableStateOf(listOf(0f, 0f, 0f)) }
-    var currentAngles by remember { mutableStateOf(listOf(0f, 0f, 0f)) }
 
     val crestShapes = remember {
         listOf(
@@ -136,7 +134,6 @@ fun CoinScreen(
         }
         startAngles = snapped
         targetAngles = snapped
-        currentAngles = snapped
     }
 
     fun performFlip() {
@@ -170,7 +167,6 @@ fun CoinScreen(
                     )
                 )
                 sides = outcome
-                currentAngles = finalTargets
                 headsTotal += outcome.count { it == CoinSide.HEADS }
                 tailsTotal += outcome.count { it == CoinSide.TAILS }
                 DecideHaptics.coinLand(context)
@@ -211,7 +207,7 @@ fun CoinScreen(
     }
 
     val scrollState = rememberScrollState()
-    val cardBg = if (isOledActive) Color.Black else cs.surfaceContainerLow
+    val cardBg = if (isOledActive) Color.Black else cs.surfaceContainer
     val cardBorder = if (isOledActive) BorderStroke(1.dp, cs.outlineVariant.copy(alpha = 0.55f)) else null
 
     val latestSummary = if (sides.size == 1) {
@@ -227,7 +223,7 @@ fun CoinScreen(
             .fillMaxSize()
             .verticalScroll(scrollState)
             .navigationBarsPadding()
-            .padding(bottom = 84.dp)
+            .padding(bottom = 86.dp)
     ) {
         PageHeader(
             title = strings.tabCoin,
@@ -235,94 +231,58 @@ fun CoinScreen(
             crestIndex = crestIndex,
             crestIcon = Icons.Rounded.MonetizationOn,
             trailingAction = {
-                Box {
-                    IconButton(onClick = {
+                OrionHeaderAction(
+                    icon = Icons.Rounded.History,
+                    contentDescription = strings.historyTitle,
+                    showDot = historyCount > 0,
+                    onClick = {
                         DecideHaptics.lightTick(context)
                         onOpenHistory()
-                    }) {
-                        Icon(
-                            imageVector = Icons.Rounded.History,
-                            contentDescription = strings.historyTitle,
-                            tint = cs.onSurfaceVariant
-                        )
                     }
-                    if (historyCount > 0) {
-                        Box(
-                            modifier = Modifier
-                                .align(Alignment.TopEnd)
-                                .padding(top = 10.dp, end = 10.dp)
-                                .size(7.dp)
-                                .clip(CircleShape)
-                                .background(cs.primary)
-                        )
-                    }
-                }
+                )
             }
         )
 
-        // Preset Face Labels
+        // Preset Face Labels (Orion Choice ToggleButtons)
         LazyRow(
             contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             modifier = Modifier.fillMaxWidth()
         ) {
             items(strings.coinPresets, key = { it.id }) { preset ->
-                val selected = preset.id == activePreset.id
-                FilterChip(
-                    selected = selected,
+                OrionChoice(
+                    selected = preset.id == activePreset.id,
+                    label = preset.chipLabel,
+                    enabled = !isFlipping,
                     onClick = {
-                        if (!isFlipping) {
-                            DecideHaptics.lightTick(context)
-                            presetId = preset.id
-                        }
-                    },
-                    label = {
-                        Text(
-                            text = preset.chipLabel,
-                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
-                        )
-                    },
-                    shape = CircleShape,
-                    colors = FilterChipDefaults.filterChipColors(
-                        selectedContainerColor = cs.primaryContainer,
-                        selectedLabelColor = cs.onPrimaryContainer
-                    )
+                        DecideHaptics.lightTick(context)
+                        presetId = preset.id
+                    }
                 )
             }
         }
 
-        // Coin Count Selector
+        // Coin Count Selector (Orion Connected ToggleGroup)
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp, vertical = 4.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
                 text = strings.coinCountLabel,
                 style = MaterialTheme.typography.labelLarge,
-                color = cs.onSurfaceVariant,
-                modifier = Modifier.padding(end = 4.dp)
+                color = cs.onSurfaceVariant
             )
-            CoinCounts.forEach { count ->
-                val selected = count == coinCount
-                Surface(
-                    shape = CircleShape,
-                    color = if (selected) cs.secondaryContainer else cs.surfaceContainerHigh,
-                    modifier = Modifier
-                        .clip(CircleShape)
-                        .clickable { selectCoinCount(count) }
-                ) {
-                    Text(
-                        text = count.toString(),
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                        color = if (selected) cs.onSecondaryContainer else cs.onSurfaceVariant,
-                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp)
-                    )
-                }
-            }
+            OrionConnectedGroup(
+                items = CoinCounts,
+                selected = coinCount,
+                label = { it.toString() },
+                enabled = !isFlipping,
+                onSelect = { selectCoinCount(it) },
+                modifier = Modifier.weight(1f)
+            )
         }
 
         Spacer(Modifier.height(8.dp))
@@ -335,11 +295,11 @@ fun CoinScreen(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp)
+                .springClick(PulseCurveShapes.CardRound, enabled = !isFlipping) { performFlip() }
         ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clickable(enabled = !isFlipping) { performFlip() }
                     .padding(vertical = 30.dp, horizontal = 14.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
@@ -405,65 +365,32 @@ fun CoinScreen(
 
         Spacer(Modifier.height(12.dp))
 
-        // Result & Tally Card
-        Surface(
-            shape = PulseCurveShapes.CardRound,
-            color = cardBg,
-            border = cardBorder,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp)
-        ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 20.dp, vertical = 14.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = strings.coinResultTitle,
-                        style = MaterialTheme.typography.labelMedium,
-                        color = cs.onSurfaceVariant
-                    )
-                    Text(
-                        text = latestSummary,
-                        style = MaterialTheme.typography.headlineSmallEmphasized,
-                        fontWeight = FontWeight.Bold,
-                        color = cs.onSurface,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    if (headsTotal + tailsTotal > 0) {
-                        Text(
-                            text = strings.coinSessionStats(headsTotal, tailsTotal),
-                            style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
-                            color = cs.primary,
-                            modifier = Modifier.padding(top = 2.dp)
-                        )
-                    }
-                }
-
+        // Orion-Store StatHero Result & Tally
+        OrionStatHero(
+            caption = strings.coinResultTitle,
+            value = latestSummary,
+            detail = if (headsTotal + tailsTotal > 0) strings.coinSessionStats(headsTotal, tailsTotal) else null,
+            accentColor = cs.primary,
+            isOledActive = isOledActive,
+            trailing = {
                 AnimatedVisibility(visible = headsTotal + tailsTotal > 0) {
-                    TextButton(
+                    FilledTonalIconButton(
                         onClick = {
                             DecideHaptics.lightTick(context)
                             headsTotal = 0
                             tailsTotal = 0
                         },
-                        enabled = !isFlipping
+                        enabled = !isFlipping,
+                        shapes = IconButtonDefaults.shapes()
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.Refresh,
-                            contentDescription = null,
-                            modifier = Modifier.size(16.dp)
+                            contentDescription = strings.coinResetStats
                         )
-                        Spacer(Modifier.width(4.dp))
-                        Text(strings.coinResetStats)
                     }
                 }
             }
-        }
+        )
 
         Spacer(Modifier.height(14.dp))
 
@@ -515,7 +442,6 @@ private fun CoinDisc(
                 cameraDistance = 14f * density
             }
     ) {
-        // Counter-rotate inner face when past 90deg so the back side reads right-side up
         Box(
             modifier = Modifier
                 .fillMaxSize()

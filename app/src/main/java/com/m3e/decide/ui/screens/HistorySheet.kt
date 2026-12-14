@@ -2,12 +2,11 @@ package com.m3e.decide.ui.screens
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -15,11 +14,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Casino
 import androidx.compose.material.icons.rounded.DeleteOutline
@@ -30,8 +29,6 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -59,6 +56,8 @@ import com.m3e.decide.data.DecisionKind
 import com.m3e.decide.data.DecisionRecord
 import com.m3e.decide.haptics.DecideHaptics
 import com.m3e.decide.ui.components.EmptyState
+import com.m3e.decide.ui.components.OrionChoice
+import com.m3e.decide.ui.components.OrionSheetTitle
 import com.m3e.decide.ui.components.TonalIcon
 import com.m3e.decide.ui.components.pulseSegmentedShape
 import com.m3e.decide.ui.theme.LocalStrings
@@ -117,53 +116,43 @@ fun HistorySheet(
                 .navigationBarsPadding()
                 .padding(bottom = 16.dp)
         ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 20.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = strings.historyTitle,
-                    style = MaterialTheme.typography.titleLargeEmphasized,
-                    color = cs.onSurface,
-                    modifier = Modifier.weight(1f)
-                )
-                if (records.isNotEmpty()) {
-                    TextButton(onClick = {
-                        DecideHaptics.lightTick(context)
-                        recentlyDeleted = null
-                        onClearAll()
-                    }) {
-                        Text(strings.historyClear, color = cs.error)
+            OrionSheetTitle(
+                title = strings.historyTitle,
+                icon = Icons.Rounded.History,
+                modifier = Modifier.padding(horizontal = 20.dp),
+                trailing = {
+                    if (records.isNotEmpty()) {
+                        TextButton(onClick = {
+                            DecideHaptics.lightTick(context)
+                            recentlyDeleted = null
+                            onClearAll()
+                        }) {
+                            Text(strings.historyClear, color = cs.error)
+                        }
                     }
                 }
-            }
+            )
 
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 20.dp, vertical = 6.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            LazyRow(
+                contentPadding = PaddingValues(horizontal = 20.dp, vertical = 6.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.fillMaxWidth()
             ) {
-                listOf(
-                    HistoryFilter.ALL to strings.historyAll,
-                    HistoryFilter.WHEEL to strings.historyWheel,
-                    HistoryFilter.DICE to strings.historyDice,
-                    HistoryFilter.COIN to strings.historyCoin
-                ).forEach { (itemFilter, label) ->
-                    FilterChip(
+                items(
+                    listOf(
+                        HistoryFilter.ALL to strings.historyAll,
+                        HistoryFilter.WHEEL to strings.historyWheel,
+                        HistoryFilter.DICE to strings.historyDice,
+                        HistoryFilter.COIN to strings.historyCoin
+                    )
+                ) { (itemFilter, label) ->
+                    OrionChoice(
                         selected = filter == itemFilter,
+                        label = label,
                         onClick = {
                             DecideHaptics.lightTick(context)
                             filter = itemFilter
-                        },
-                        label = { Text(label) },
-                        shape = CircleShape,
-                        colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = cs.primaryContainer,
-                            selectedLabelColor = cs.onPrimaryContainer
-                        )
+                        }
                     )
                 }
             }
@@ -180,7 +169,7 @@ fun HistorySheet(
                         .fillMaxWidth()
                         .heightIn(min = 180.dp, max = 420.dp)
                         .padding(horizontal = 16.dp),
-                    verticalArrangement = Arrangement.spacedBy(3.dp)
+                    verticalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
                     itemsIndexed(filtered, key = { _, rec -> rec.id }) { idx, rec ->
                         val itemShape = pulseSegmentedShape(idx, filtered.size)
@@ -201,7 +190,7 @@ fun HistorySheet(
                                     targetValue = if (dismissState.targetValue == SwipeToDismissBoxValue.EndToStart) {
                                         cs.errorContainer
                                     } else {
-                                        cs.surfaceContainerHighest
+                                        cs.surfaceContainer
                                     },
                                     label = "hist_swipe_bg"
                                 )
@@ -223,7 +212,7 @@ fun HistorySheet(
                         ) {
                             Surface(
                                 shape = itemShape,
-                                color = cs.surfaceContainerHighest,
+                                color = cs.surfaceContainer,
                                 modifier = Modifier.fillMaxWidth()
                             ) {
                                 Row(
@@ -283,12 +272,7 @@ fun HistorySheet(
                 }
             }
 
-            // Inline Undo banner inside the ModalBottomSheet window so it is never hidden behind the sheet
-            AnimatedVisibility(
-                visible = recentlyDeleted != null,
-                enter = fadeIn(),
-                exit = fadeOut()
-            ) {
+            AnimatedVisibility(visible = recentlyDeleted != null) {
                 recentlyDeleted?.let { pending ->
                     Surface(
                         shape = PulseCurveShapes.CardRound,

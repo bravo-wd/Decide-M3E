@@ -233,6 +233,72 @@ private val ForestDark = darkColorScheme(
     surfaceContainerHighest = Color(0xFF212620)
 )
 
+private val SunsetLight = lightColorScheme(
+    primary = Color(0xFF9E4400),
+    onPrimary = Color(0xFFFFF7F5),
+    primaryContainer = Color(0xFFFFDBCA),
+    onPrimaryContainer = Color(0xFF3F1700),
+    inversePrimary = Color(0xFFF77F37),
+    secondary = Color(0xFF7C5743),
+    onSecondary = Color(0xFFFFF7F5),
+    secondaryContainer = Color(0xFFFFDBCA),
+    onSecondaryContainer = Color(0xFF6D4937),
+    tertiary = Color(0xFF6950A4),
+    onTertiary = Color(0xFFFDF7FF),
+    tertiaryContainer = Color(0xFFBA9FFA),
+    onTertiaryContainer = Color(0xFF371B70),
+    background = Color(0xFFFFF8F6),
+    onBackground = Color(0xFF3D2F29),
+    surface = Color(0xFFFFF8F6),
+    onSurface = Color(0xFF3D2F29),
+    surfaceVariant = Color(0xFFF5DED3),
+    onSurfaceVariant = Color(0xFF6D5C54),
+    error = Color(0xFFA73B21),
+    onError = Color(0xFFFFF7F6),
+    errorContainer = Color(0xFFFFDAD2),
+    onErrorContainer = Color(0xFF6E1400),
+    outline = Color(0xFF89776E),
+    outlineVariant = Color(0xFFC3AEA4),
+    surfaceContainerLowest = Color(0xFFFFFFFF),
+    surfaceContainerLow = Color(0xFFFFF1EB),
+    surfaceContainer = Color(0xFFFEEAE1),
+    surfaceContainerHigh = Color(0xFFF9E4DB),
+    surfaceContainerHighest = Color(0xFFF5DED3)
+)
+
+private val SunsetDark = darkColorScheme(
+    primary = Color(0xFFFFB690),
+    onPrimary = Color(0xFF6E2D00),
+    primaryContainer = Color(0xFFB54E00),
+    onPrimaryContainer = Color(0xFFFFFFFF),
+    inversePrimary = Color(0xFF9E4400),
+    secondary = Color(0xFFEDBCA4),
+    onSecondary = Color(0xFF593827),
+    secondaryContainer = Color(0xFF543422),
+    onSecondaryContainer = Color(0xFFE5B59D),
+    tertiary = Color(0xFFC6AFFF),
+    onTertiary = Color(0xFF41277B),
+    tertiaryContainer = Color(0xFFBA9FFA),
+    onTertiaryContainer = Color(0xFF371B70),
+    background = Color(0xFF130D0A),
+    onBackground = Color(0xFFF8E1D6),
+    surface = Color(0xFF130D0A),
+    onSurface = Color(0xFFF8E1D6),
+    surfaceVariant = Color(0xFF30231C),
+    onSurfaceVariant = Color(0xFFBCA79D),
+    error = Color(0xFFF97758),
+    onError = Color(0xFF450900),
+    errorContainer = Color(0xFF85230A),
+    onErrorContainer = Color(0xFFFF9B82),
+    outline = Color(0xFF847269),
+    outlineVariant = Color(0xFF54453D),
+    surfaceContainerLowest = Color(0xFF000000),
+    surfaceContainerLow = Color(0xFF19110D),
+    surfaceContainer = Color(0xFF211712),
+    surfaceContainerHigh = Color(0xFF281D18),
+    surfaceContainerHighest = Color(0xFF30231C)
+)
+
 private fun ColorScheme.oled(): ColorScheme = copy(
     background = Color.Black,
     surface = Color.Black,
@@ -258,6 +324,17 @@ object PulseCurveShapes {
     val HeroRound = RoundedCornerShape(28.dp)
     val InnerRound = RoundedCornerShape(20.dp)
     val SheetTop = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
+}
+
+fun paletteScheme(seed: PulseColorSeed, isDark: Boolean, isOled: Boolean): ColorScheme {
+    val base = when (seed) {
+        PulseColorSeed.ORION -> if (isDark) OrionDark else OrionLight
+        PulseColorSeed.OCEAN -> if (isDark) OceanDark else OceanLight
+        PulseColorSeed.FOREST -> if (isDark) ForestDark else ForestLight
+        PulseColorSeed.SUNSET -> if (isDark) SunsetDark else SunsetLight
+        PulseColorSeed.DYNAMIC -> if (isDark) OrionDark else OrionLight
+    }
+    return if (isDark && isOled) base.oled() else base
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -292,6 +369,7 @@ fun DecideTheme(
             PulseColorSeed.ORION -> if (isDarkActive) OrionDark else OrionLight
             PulseColorSeed.OCEAN -> if (isDarkActive) OceanDark else OceanLight
             PulseColorSeed.FOREST -> if (isDarkActive) ForestDark else ForestLight
+            PulseColorSeed.SUNSET -> if (isDarkActive) SunsetDark else SunsetLight
         }
         if (isDarkActive && isOled) base.oled() else base
     }

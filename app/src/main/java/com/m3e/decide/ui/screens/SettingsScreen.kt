@@ -1,43 +1,44 @@
 package com.m3e.decide.ui.screens
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.border
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Contrast
-import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.DeleteSweep
 import androidx.compose.material.icons.rounded.FilterNone
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Language
-import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Restore
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Vibration
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SegmentedListItem
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -56,13 +57,26 @@ import com.m3e.decide.data.AppLanguage
 import com.m3e.decide.data.PulseColorSeed
 import com.m3e.decide.data.ThemeMode
 import com.m3e.decide.haptics.DecideHaptics
+import com.m3e.decide.ui.components.OrionConnectedGroup
+import com.m3e.decide.ui.components.OrionRow
+import com.m3e.decide.ui.components.OrionSection
+import com.m3e.decide.ui.components.OrionToggle
 import com.m3e.decide.ui.components.PageHeader
-import com.m3e.decide.ui.components.SectionTitle
-import com.m3e.decide.ui.components.TonalIcon
-import com.m3e.decide.ui.components.pulseSegmentedShapes
+import com.m3e.decide.ui.components.springClick
+import com.m3e.decide.ui.components.tonal
 import com.m3e.decide.ui.theme.LocalStrings
+import com.m3e.decide.ui.theme.paletteScheme
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalLayoutApi::class)
+private val OrionPurple = Color(0xFFA855F7)
+private val OrionSky = Color(0xFF0EA5E9)
+private val StaticPalettes = listOf(
+    PulseColorSeed.ORION,
+    PulseColorSeed.OCEAN,
+    PulseColorSeed.FOREST,
+    PulseColorSeed.SUNSET
+)
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun SettingsScreen(
     hapticsEnabled: Boolean,
@@ -99,16 +113,12 @@ fun SettingsScreen(
         )
     }
 
-    val itemColors = ListItemDefaults.colors(
-        containerColor = if (isOledActive) Color.Black else cs.surfaceContainerLow
-    )
-
     Column(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(scrollState)
             .navigationBarsPadding()
-            .padding(bottom = 84.dp)
+            .padding(bottom = 86.dp)
     ) {
         PageHeader(
             title = strings.tabSettings,
@@ -118,297 +128,386 @@ fun SettingsScreen(
         )
 
         // Section 1: Interaction & Haptics
-        SectionTitle(strings.sectionInteraction)
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(3.dp)
+        OrionSection(
+            title = strings.sectionInteraction,
+            accentColor = cs.primary,
+            isOledActive = isOledActive
         ) {
-            SegmentedListItem(
-                onClick = {
-                    val next = !hapticsEnabled
-                    DecideHaptics.toggleSwitch(context, next, force = true)
-                    onToggleHaptics(next)
+            OrionToggle(
+                icon = Icons.Rounded.Vibration,
+                accentColor = cs.primary,
+                title = strings.settingHaptics,
+                checked = hapticsEnabled,
+                isOledActive = isOledActive,
+                onCheckedChange = {
+                    DecideHaptics.toggleSwitch(context, it, force = true)
+                    onToggleHaptics(it)
                     crestIdx = (crestIdx + 1) % crestShapes.size
-                },
-                shapes = pulseSegmentedShapes(0, 3),
-                colors = itemColors,
-                leadingContent = { TonalIcon(Icons.Rounded.Vibration, cs.primary) },
-                trailingContent = {
-                    Switch(
-                        checked = hapticsEnabled,
-                        onCheckedChange = {
-                            DecideHaptics.toggleSwitch(context, it, force = true)
-                            onToggleHaptics(it)
-                            crestIdx = (crestIdx + 1) % crestShapes.size
-                        }
-                    )
                 }
-            ) {
-                Text(strings.settingHaptics, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
-
-            SegmentedListItem(
-                onClick = {
-                    val next = !shakeToRoll
-                    DecideHaptics.toggleSwitch(context, next)
-                    onToggleShake(next)
-                },
-                shapes = pulseSegmentedShapes(1, 3),
-                colors = itemColors,
-                leadingContent = { TonalIcon(Icons.Rounded.Vibration, cs.tertiary) },
-                trailingContent = {
-                    Switch(
-                        checked = shakeToRoll,
-                        onCheckedChange = {
-                            DecideHaptics.toggleSwitch(context, it)
-                            onToggleShake(it)
-                        }
-                    )
+            )
+            OrionToggle(
+                icon = Icons.Rounded.Vibration,
+                accentColor = cs.primary,
+                title = strings.settingShakeToRoll,
+                checked = shakeToRoll,
+                isOledActive = isOledActive,
+                onCheckedChange = {
+                    DecideHaptics.toggleSwitch(context, it)
+                    onToggleShake(it)
                 }
-            ) {
-                Text(strings.settingShakeToRoll, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
-
-            SegmentedListItem(
-                onClick = {
-                    val next = !noRepeatMode
-                    DecideHaptics.toggleSwitch(context, next)
-                    onToggleNoRepeat(next)
-                },
-                shapes = pulseSegmentedShapes(2, 3),
-                colors = itemColors,
-                leadingContent = { TonalIcon(Icons.Rounded.FilterNone, cs.secondary) },
-                trailingContent = {
-                    Switch(
-                        checked = noRepeatMode,
-                        onCheckedChange = {
-                            DecideHaptics.toggleSwitch(context, it)
-                            onToggleNoRepeat(it)
-                        }
-                    )
+            )
+            OrionToggle(
+                icon = Icons.Rounded.FilterNone,
+                accentColor = cs.primary,
+                title = strings.settingNoRepeat,
+                checked = noRepeatMode,
+                isOledActive = isOledActive,
+                onCheckedChange = {
+                    DecideHaptics.toggleSwitch(context, it)
+                    onToggleNoRepeat(it)
                 }
-            ) {
-                Text(strings.settingNoRepeat, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
+            )
         }
 
-        // Section 2: Appearance
-        SectionTitle(strings.sectionAppearance)
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(3.dp)
+        // Section 2: Appearance (Orion-Store ThemePicker + Split-Circle PalettePicker + Material You + OLED + Language)
+        OrionSection(
+            title = strings.sectionAppearance,
+            accentColor = OrionPurple,
+            isOledActive = isOledActive
         ) {
-            SegmentedListItem(
-                onClick = {
-                    val next = if (themeMode == ThemeMode.SYSTEM) ThemeMode.DARK else ThemeMode.SYSTEM
+            OrionThemePicker(
+                themeMode = themeMode,
+                isOled = isOled,
+                isOledActive = isOledActive,
+                colorSeed = colorSeed,
+                onSelectThemeMode = {
                     DecideHaptics.lightTick(context)
-                    onSelectThemeMode(next)
-                },
-                shapes = pulseSegmentedShapes(0, 4),
-                colors = itemColors,
-                leadingContent = { TonalIcon(Icons.Rounded.DarkMode, cs.primary) },
-                trailingContent = {
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        ThemeMode.entries.forEach { mode ->
-                            val selected = mode == themeMode
-                            Surface(
-                                shape = CircleShape,
-                                color = if (selected) cs.primaryContainer else cs.surfaceContainerHighest,
-                                modifier = Modifier
-                                    .clip(CircleShape)
-                                    .clickable {
-                                        DecideHaptics.lightTick(context)
-                                        onSelectThemeMode(mode)
-                                    }
-                            ) {
-                                Text(
-                                    text = strings.themeModeLabel(mode),
-                                    style = MaterialTheme.typography.labelMedium,
-                                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                                    color = if (selected) cs.onPrimaryContainer else cs.onSurfaceVariant,
-                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
-                                )
-                            }
-                        }
-                    }
+                    onSelectThemeMode(it)
                 }
-            ) {
-                Text(strings.settingThemeMode, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
+            )
 
-            SegmentedListItem(
-                onClick = {},
-                shapes = pulseSegmentedShapes(1, 4),
-                colors = itemColors,
-                leadingContent = { TonalIcon(Icons.Rounded.Palette, cs.primary) }
-            ) {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(strings.settingColorSeed, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        PulseColorSeed.entries.forEach { seed ->
-                            val selected = seed == colorSeed
-                            val swatch = when (seed) {
-                                PulseColorSeed.ORION -> Color(0xFF4C4ECD)
-                                PulseColorSeed.OCEAN -> Color(0xFF006591)
-                                PulseColorSeed.FOREST -> Color(0xFF196D33)
-                                PulseColorSeed.DYNAMIC -> cs.tertiary
-                            }
-                            Surface(
-                                shape = CircleShape,
-                                color = if (selected) cs.primaryContainer else cs.surfaceContainerHighest,
-                                border = if (selected) BorderStroke(1.dp, cs.primary) else null,
-                                modifier = Modifier
-                                    .clip(CircleShape)
-                                    .clickable {
-                                        DecideHaptics.lightTick(context)
-                                        onSelectSeed(seed)
-                                        crestIdx = (crestIdx + 1) % crestShapes.size
-                                    }
-                            ) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
-                                ) {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(10.dp)
-                                            .clip(CircleShape)
-                                            .background(swatch)
-                                    )
-                                    Text(
-                                        text = strings.colorSeedLabel(seed),
-                                        style = MaterialTheme.typography.labelMedium,
-                                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                                        color = if (selected) cs.onPrimaryContainer else cs.onSurfaceVariant
-                                    )
-                                }
-                            }
-                        }
-                    }
+            OrionPalettePicker(
+                colorSeed = colorSeed,
+                themeMode = themeMode,
+                isOled = isOled,
+                isOledActive = isOledActive,
+                onSelectSeed = {
+                    DecideHaptics.lightTick(context)
+                    onSelectSeed(it)
+                    crestIdx = (crestIdx + 1) % crestShapes.size
                 }
-            }
+            )
 
-            SegmentedListItem(
-                onClick = {
-                    val next = !isOled
-                    DecideHaptics.toggleSwitch(context, next)
-                    onToggleOled(next)
-                },
-                shapes = pulseSegmentedShapes(2, 4),
-                colors = itemColors,
-                leadingContent = { TonalIcon(Icons.Rounded.Contrast, cs.secondary) },
-                trailingContent = {
-                    Switch(
-                        checked = isOled,
-                        onCheckedChange = {
-                            DecideHaptics.toggleSwitch(context, it)
-                            onToggleOled(it)
-                        }
+            OrionToggle(
+                icon = Icons.Rounded.AutoAwesome,
+                accentColor = OrionPurple,
+                title = strings.settingDynamicColor,
+                checked = colorSeed == PulseColorSeed.DYNAMIC,
+                isOledActive = isOledActive,
+                onCheckedChange = { enabled ->
+                    DecideHaptics.toggleSwitch(context, enabled)
+                    onSelectSeed(if (enabled) PulseColorSeed.DYNAMIC else PulseColorSeed.ORION)
+                    crestIdx = (crestIdx + 1) % crestShapes.size
+                }
+            )
+
+            OrionToggle(
+                icon = Icons.Rounded.Contrast,
+                accentColor = OrionPurple,
+                title = strings.settingOled,
+                checked = isOled,
+                isOledActive = isOledActive,
+                onCheckedChange = {
+                    DecideHaptics.toggleSwitch(context, it)
+                    onToggleOled(it)
+                }
+            )
+
+            OrionRow(
+                icon = Icons.Rounded.Language,
+                accentColor = OrionPurple,
+                title = strings.settingLanguage,
+                isOledActive = isOledActive,
+                trailing = {
+                    OrionConnectedGroup(
+                        items = AppLanguage.entries,
+                        selected = appLanguage,
+                        label = { strings.languageLabel(it) },
+                        onSelect = {
+                            DecideHaptics.lightTick(context)
+                            onSelectLanguage(it)
+                        },
+                        modifier = Modifier.width(178.dp)
                     )
                 }
-            ) {
-                Text(strings.settingOled, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
-
-            SegmentedListItem(
-                onClick = {},
-                shapes = pulseSegmentedShapes(3, 4),
-                colors = itemColors,
-                leadingContent = { TonalIcon(Icons.Rounded.Language, cs.tertiary) },
-                trailingContent = {
-                    Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                        AppLanguage.entries.forEach { lang ->
-                            val selected = lang == appLanguage
-                            Surface(
-                                shape = CircleShape,
-                                color = if (selected) cs.primaryContainer else cs.surfaceContainerHighest,
-                                modifier = Modifier
-                                    .clip(CircleShape)
-                                    .clickable {
-                                        DecideHaptics.lightTick(context)
-                                        onSelectLanguage(lang)
-                                    }
-                            ) {
-                                Text(
-                                    text = strings.languageLabel(lang),
-                                    style = MaterialTheme.typography.labelMedium,
-                                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                                    color = if (selected) cs.onPrimaryContainer else cs.onSurfaceVariant,
-                                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 6.dp)
-                                )
-                            }
-                        }
-                    }
-                }
-            ) {
-                Text(strings.settingLanguage, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
+            )
         }
 
         // Section 3: Data
-        SectionTitle(strings.sectionData)
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(3.dp)
+        OrionSection(
+            title = strings.sectionData,
+            accentColor = OrionSky,
+            isOledActive = isOledActive
         ) {
-            SegmentedListItem(
+            OrionRow(
+                icon = Icons.Rounded.DeleteSweep,
+                accentColor = OrionSky,
+                title = strings.settingClearHistory,
+                isOledActive = isOledActive,
                 onClick = {
                     DecideHaptics.lightTick(context)
                     onClearHistory()
                 },
-                shapes = pulseSegmentedShapes(0, 3),
-                colors = itemColors,
-                leadingContent = { TonalIcon(Icons.Rounded.DeleteSweep, cs.error) },
-                trailingContent = {
+                trailing = {
                     Text(
                         text = strings.historyCountUnit(historyCount),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = cs.onSurfaceVariant
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.Bold,
+                        color = tonal(OrionSky).second
                     )
                 }
-            ) {
-                Text(strings.settingClearHistory, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
-
-            SegmentedListItem(
+            )
+            OrionRow(
+                icon = Icons.Rounded.Restore,
+                accentColor = OrionSky,
+                title = strings.settingResetDefaults,
+                isOledActive = isOledActive,
                 onClick = {
                     DecideHaptics.lightTick(context)
                     onResetDefaultWheels()
-                },
-                shapes = pulseSegmentedShapes(1, 3),
-                colors = itemColors,
-                leadingContent = { TonalIcon(Icons.Rounded.Restore, cs.primary) }
-            ) {
-                Text(strings.settingResetDefaults, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
-
-            SegmentedListItem(
-                onClick = {},
-                shapes = pulseSegmentedShapes(2, 3),
-                colors = itemColors,
-                leadingContent = { TonalIcon(Icons.Rounded.Info, cs.secondary) },
-                trailingContent = {
+                }
+            )
+            OrionRow(
+                icon = Icons.Rounded.Info,
+                accentColor = OrionSky,
+                title = strings.settingVersion,
+                isOledActive = isOledActive,
+                trailing = {
                     Text(
                         text = BuildConfig.VERSION_NAME,
                         style = MaterialTheme.typography.labelLarge,
-                        color = cs.onSurfaceVariant
+                        fontWeight = FontWeight.Bold,
+                        color = tonal(OrionSky).second
                     )
                 }
-            ) {
-                Text(strings.settingVersion, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
+            )
         }
 
         Spacer(Modifier.height(12.dp))
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun OrionThemePicker(
+    themeMode: ThemeMode,
+    isOled: Boolean,
+    isOledActive: Boolean,
+    colorSeed: PulseColorSeed,
+    onSelectThemeMode: (ThemeMode) -> Unit
+) {
+    val cs = MaterialTheme.colorScheme
+    val strings = LocalStrings.current
+    val sysDark = isSystemInDarkTheme()
+    val containerBg = if (isOledActive) Color.Black else cs.surfaceContainer
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(4.dp))
+            .background(containerBg)
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        ThemeMode.entries.forEach { mode ->
+            val on = themeMode == mode
+            val previewDark = if (mode == ThemeMode.SYSTEM) sysDark else true
+            val previewScheme = paletteScheme(colorSeed, previewDark, isOled && previewDark)
+            val corner = if (on) 18.dp else 12.dp
+            val ringWidth = if (on) 2.5.dp else 1.dp
+            val ringColor = if (on) cs.primary else cs.outlineVariant.copy(alpha = 0.6f)
+
+            Column(
+                modifier = Modifier.weight(1f),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(112.dp)
+                        .springClick(RoundedCornerShape(corner)) {
+                            if (!on) onSelectThemeMode(mode)
+                        }
+                        .border(ringWidth, ringColor, RoundedCornerShape(corner))
+                        .background(previewScheme.surface)
+                        .padding(10.dp)
+                ) {
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(10.dp)
+                                .clip(CircleShape)
+                                .background(previewScheme.surfaceContainerHigh)
+                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Box(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(34.dp)
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .background(previewScheme.primaryContainer)
+                            )
+                            Box(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(34.dp)
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .background(previewScheme.tertiaryContainer)
+                            )
+                        }
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth(0.72f)
+                                .height(6.dp)
+                                .clip(CircleShape)
+                                .background(previewScheme.onSurface.copy(alpha = 0.45f))
+                        )
+                    }
+
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            .fillMaxWidth()
+                            .height(14.dp)
+                            .clip(CircleShape)
+                            .background(previewScheme.primary)
+                    )
+
+                    if (on) {
+                        Box(
+                            modifier = Modifier
+                                .align(Alignment.TopEnd)
+                                .size(20.dp)
+                                .clip(CircleShape)
+                                .background(cs.primary),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Check,
+                                contentDescription = null,
+                                tint = cs.onPrimary,
+                                modifier = Modifier.size(13.dp)
+                            )
+                        }
+                    }
+                }
+
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    text = strings.themeModeLabel(mode),
+                    style = if (on) MaterialTheme.typography.labelLargeEmphasized else MaterialTheme.typography.labelLarge,
+                    color = if (on) cs.primary else cs.onSurfaceVariant,
+                    maxLines = 1
+                )
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun OrionPalettePicker(
+    colorSeed: PulseColorSeed,
+    themeMode: ThemeMode,
+    isOled: Boolean,
+    isOledActive: Boolean,
+    onSelectSeed: (PulseColorSeed) -> Unit
+) {
+    val cs = MaterialTheme.colorScheme
+    val strings = LocalStrings.current
+    val sysDark = isSystemInDarkTheme()
+    val previewDark = themeMode == ThemeMode.DARK || sysDark
+    val containerBg = if (isOledActive) Color.Black else cs.surfaceContainer
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(4.dp))
+            .background(containerBg)
+            .horizontalScroll(rememberScrollState())
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+        horizontalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        StaticPalettes.forEach { seed ->
+            val sc = paletteScheme(seed, previewDark, isOled && previewDark)
+            val on = colorSeed == seed
+            val swatchShape = if (on) MaterialShapes.Cookie9Sided.toShape() else CircleShape
+
+            Column(
+                modifier = Modifier.width(64.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(60.dp)
+                        .springClick(swatchShape) { onSelectSeed(seed) },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Column(Modifier.fillMaxSize()) {
+                        Box(
+                            Modifier
+                                .fillMaxWidth()
+                                .weight(1f)
+                                .background(sc.primary)
+                        )
+                        Row(
+                            Modifier
+                                .fillMaxWidth()
+                                .weight(1f)
+                        ) {
+                            Box(
+                                Modifier
+                                    .weight(1f)
+                                    .fillMaxHeight()
+                                    .background(sc.secondaryContainer)
+                            )
+                            Box(
+                                Modifier
+                                    .weight(1f)
+                                    .fillMaxHeight()
+                                    .background(sc.tertiary)
+                            )
+                        }
+                    }
+
+                    if (on) {
+                        Box(
+                            modifier = Modifier
+                                .size(24.dp)
+                                .clip(CircleShape)
+                                .background(sc.surface),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Check,
+                                contentDescription = null,
+                                tint = sc.primary,
+                                modifier = Modifier.size(16.dp)
+                            )
+                        }
+                    }
+                }
+
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    text = strings.colorSeedLabel(seed),
+                    style = if (on) MaterialTheme.typography.labelLargeEmphasized else MaterialTheme.typography.labelLarge,
+                    color = if (on) cs.primary else cs.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
     }
 }

@@ -51,10 +51,10 @@ import androidx.compose.material.icons.rounded.Replay
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -102,7 +102,12 @@ import com.m3e.decide.data.WheelConfig
 import com.m3e.decide.data.WheelItem
 import com.m3e.decide.haptics.DecideHaptics
 import com.m3e.decide.ui.components.CtaButton
+import com.m3e.decide.ui.components.OrionChoice
+import com.m3e.decide.ui.components.OrionHeaderAction
+import com.m3e.decide.ui.components.OrionSheetTitle
+import com.m3e.decide.ui.components.OrionStatHero
 import com.m3e.decide.ui.components.PageHeader
+import com.m3e.decide.ui.components.springClick
 import com.m3e.decide.ui.theme.LocalStrings
 import com.m3e.decide.ui.theme.PulseCurveShapes
 import com.m3e.decide.ui.theme.isLight
@@ -325,7 +330,7 @@ fun WheelScreen(
     }
 
     val scrollState = rememberScrollState()
-    val cardBg = if (isOledActive) Color.Black else cs.surfaceContainerLow
+    val cardBg = if (isOledActive) Color.Black else cs.surfaceContainer
     val cardBorder = if (isOledActive) BorderStroke(1.dp, cs.outlineVariant.copy(alpha = 0.55f)) else null
 
     Column(
@@ -333,7 +338,7 @@ fun WheelScreen(
             .fillMaxSize()
             .verticalScroll(scrollState)
             .navigationBarsPadding()
-            .padding(bottom = 84.dp)
+            .padding(bottom = 86.dp)
     ) {
         PageHeader(
             title = strings.tabWheel,
@@ -341,102 +346,70 @@ fun WheelScreen(
             crestIndex = crestIndex,
             crestIcon = Icons.Rounded.DonutLarge,
             trailingAction = {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(onClick = {
-                        DecideHaptics.lightTick(context)
-                        isCreatingNew = false
-                        editingWheel = currentWheel
-                    }, enabled = !isSpinning) {
-                        Icon(
-                            imageVector = Icons.Rounded.Edit,
-                            contentDescription = strings.btnEditWheel,
-                            tint = cs.onSurfaceVariant
-                        )
-                    }
-                    Box {
-                        IconButton(onClick = {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    OrionHeaderAction(
+                        icon = Icons.Rounded.Edit,
+                        contentDescription = strings.btnEditWheel,
+                        enabled = !isSpinning,
+                        onClick = {
+                            DecideHaptics.lightTick(context)
+                            isCreatingNew = false
+                            editingWheel = currentWheel
+                        }
+                    )
+                    OrionHeaderAction(
+                        icon = Icons.Rounded.History,
+                        contentDescription = strings.historyTitle,
+                        showDot = historyCount > 0,
+                        onClick = {
                             DecideHaptics.lightTick(context)
                             onOpenHistory()
-                        }) {
-                            Icon(
-                                imageVector = Icons.Rounded.History,
-                                contentDescription = strings.historyTitle,
-                                tint = cs.onSurfaceVariant
-                            )
                         }
-                        if (historyCount > 0) {
-                            Box(
-                                modifier = Modifier
-                                    .align(Alignment.TopEnd)
-                                    .padding(top = 10.dp, end = 10.dp)
-                                    .size(7.dp)
-                                    .clip(CircleShape)
-                                    .background(cs.primary)
-                            )
-                        }
-                    }
+                    )
                 }
             }
         )
 
-        // Preset Wheel Selector Row
+        // Preset Wheel Selector Row (Orion Choice ToggleButtons)
         LazyRow(
             contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             modifier = Modifier.fillMaxWidth()
         ) {
             items(wheels, key = { it.id }) { wheel ->
-                val selected = wheel.id == currentWheel.id
-                FilterChip(
-                    selected = selected,
+                OrionChoice(
+                    selected = wheel.id == currentWheel.id,
+                    label = wheel.title,
+                    enabled = !isSpinning,
                     onClick = {
-                        if (!isSpinning) {
-                            DecideHaptics.lightTick(context)
-                            onSelectWheel(wheel.id)
-                        }
-                    },
-                    label = {
-                        Text(
-                            text = wheel.title,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    },
-                    shape = CircleShape,
-                    colors = FilterChipDefaults.filterChipColors(
-                        selectedContainerColor = cs.primaryContainer,
-                        selectedLabelColor = cs.onPrimaryContainer
-                    )
+                        DecideHaptics.lightTick(context)
+                        onSelectWheel(wheel.id)
+                    }
                 )
             }
 
             item {
-                FilterChip(
+                OrionChoice(
                     selected = false,
+                    label = strings.btnNewWheel,
+                    icon = Icons.Rounded.Add,
+                    enabled = !isSpinning,
                     onClick = {
-                        if (!isSpinning) {
-                            DecideHaptics.lightTick(context)
-                            isCreatingNew = true
-                            editingWheel = WheelConfig(
-                                id = UUID.randomUUID().toString(),
-                                title = "",
-                                items = listOf(
-                                    WheelItem(UUID.randomUUID().toString(), ""),
-                                    WheelItem(UUID.randomUUID().toString(), "")
-                                ),
-                                isBuiltIn = false
-                            )
-                        }
-                    },
-                    leadingIcon = {
-                        Icon(
-                            imageVector = Icons.Rounded.Add,
-                            contentDescription = null,
-                            modifier = Modifier.size(16.dp)
+                        DecideHaptics.lightTick(context)
+                        isCreatingNew = true
+                        editingWheel = WheelConfig(
+                            id = UUID.randomUUID().toString(),
+                            title = "",
+                            items = listOf(
+                                WheelItem(UUID.randomUUID().toString(), ""),
+                                WheelItem(UUID.randomUUID().toString(), "")
+                            ),
+                            isBuiltIn = false
                         )
-                    },
-                    label = { Text(strings.btnNewWheel) },
-                    shape = CircleShape
+                    }
                 )
             }
         }
@@ -559,17 +532,17 @@ fun WheelScreen(
                     // Center Cookie9Sided spin hub button
                     val hubColor = cs.surfaceContainerLowest
                     val hubTextColor = cs.primary
+                    val hubShape = MaterialShapes.Cookie9Sided.toShape()
                     Box(
                         modifier = Modifier
                             .align(Alignment.BottomCenter)
                             .padding(bottom = 111.dp)
                             .size(56.dp)
-                            .clip(MaterialShapes.Cookie9Sided.toShape())
-                            .background(hubColor)
-                            .clickable(enabled = !isSpinning) {
+                            .springClick(shape = hubShape, enabled = !isSpinning) {
                                 DecideHaptics.navClick(context)
                                 launchSpin()
-                            },
+                            }
+                            .background(hubColor),
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
@@ -592,31 +565,19 @@ fun WheelScreen(
 
         Spacer(Modifier.height(12.dp))
 
-        // Winner Result Card
+        // Winner Result Card (Orion-Store StatHero)
         AnimatedVisibility(
             visible = lastWinner != null,
             enter = fadeIn() + scaleIn(initialScale = 0.94f)
         ) {
             lastWinner?.let { (item, colorPair) ->
-                Surface(
-                    shape = PulseCurveShapes.CardRound,
-                    color = cardBg,
-                    border = BorderStroke(
-                        1.dp,
-                        if (isOledActive) cs.outline.copy(alpha = 0.45f) else cs.primary.copy(alpha = 0.25f)
-                    ),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp)
-                        .padding(bottom = 12.dp)
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 18.dp, vertical = 14.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(14.dp)
-                    ) {
+                OrionStatHero(
+                    caption = strings.wheelResultTitle,
+                    value = item.label,
+                    detail = if (item.clampedWeight() > 1) "${item.clampedWeight()}x" else null,
+                    accentColor = cs.primary,
+                    isOledActive = isOledActive,
+                    leading = {
                         Box(
                             modifier = Modifier
                                 .size(38.dp)
@@ -631,38 +592,24 @@ fun WheelScreen(
                                     .background(colorPair.onFill)
                             )
                         }
-
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = strings.wheelResultTitle,
-                                style = MaterialTheme.typography.labelMedium,
-                                color = cs.onSurfaceVariant
-                            )
-                            Text(
-                                text = item.label,
-                                style = MaterialTheme.typography.headlineSmallEmphasized,
-                                fontWeight = FontWeight.Bold,
-                                color = cs.onSurface,
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-
-                        IconButton(
+                    },
+                    trailing = {
+                        FilledTonalIconButton(
                             onClick = {
                                 DecideHaptics.lightTick(context)
                                 launchSpin()
                             },
-                            enabled = !isSpinning
+                            enabled = !isSpinning,
+                            shapes = IconButtonDefaults.shapes()
                         ) {
                             Icon(
                                 imageVector = Icons.Rounded.Replay,
-                                contentDescription = strings.btnSpinAgain,
-                                tint = cs.primary
+                                contentDescription = strings.btnSpinAgain
                             )
                         }
-                    }
-                }
+                    },
+                    modifier = Modifier.padding(bottom = 12.dp)
+                )
             }
         }
 
@@ -871,29 +818,24 @@ private fun WheelEditorSheet(
                 .padding(horizontal = 20.dp)
                 .padding(bottom = 20.dp)
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = if (isNew) strings.editorNewTitle else strings.editorEditTitle,
-                    style = MaterialTheme.typography.titleLargeEmphasized,
-                    color = cs.onSurface,
-                    modifier = Modifier.weight(1f)
-                )
-                if (canDelete) {
-                    TextButton(onClick = {
-                        DecideHaptics.lightTick(context)
-                        onDelete()
-                    }) {
-                        Text(
-                            text = strings.editorDeleteWheel,
-                            color = cs.error,
-                            fontWeight = FontWeight.Medium
-                        )
+            OrionSheetTitle(
+                title = if (isNew) strings.editorNewTitle else strings.editorEditTitle,
+                icon = if (isNew) Icons.Rounded.Add else Icons.Rounded.Edit,
+                trailing = {
+                    if (canDelete) {
+                        TextButton(onClick = {
+                            DecideHaptics.lightTick(context)
+                            onDelete()
+                        }) {
+                            Text(
+                                text = strings.editorDeleteWheel,
+                                color = cs.error,
+                                fontWeight = FontWeight.Medium
+                            )
+                        }
                     }
                 }
-            }
+            )
 
             Spacer(Modifier.height(10.dp))
 

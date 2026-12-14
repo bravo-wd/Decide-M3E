@@ -328,7 +328,7 @@ private fun OrionPillNavDock(
     Surface(
         shape = CircleShape,
         color = if (isOledActive) Color.Black else cs.surfaceContainerHigh,
-        shadowElevation = if (isOledActive) 0.dp else 6.dp,
+        shadowElevation = if (isOledActive) 0.dp else 8.dp,
         border = if (isOledActive) {
             BorderStroke(1.dp, cs.outline.copy(alpha = 0.5f))
         } else null,
@@ -336,9 +336,9 @@ private fun OrionPillNavDock(
     ) {
         Box(
             modifier = Modifier
-                .padding(4.dp)
+                .padding(5.dp)
                 .fillMaxWidth()
-                .height(34.dp)
+                .height(36.dp)
         ) {
             Box(
                 modifier = Modifier

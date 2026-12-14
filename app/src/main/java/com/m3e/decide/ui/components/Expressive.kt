@@ -1,12 +1,25 @@
 package com.m3e.decide.ui.components
 
 import android.graphics.Matrix
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -17,18 +30,31 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.ListItemShapes
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.ToggleButton
+import androidx.compose.material3.ToggleButtonDefaults
+import androidx.compose.material3.ripple
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -38,6 +64,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.composed
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -47,6 +74,7 @@ import androidx.compose.ui.graphics.asComposePath
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
@@ -61,7 +89,7 @@ import com.m3e.decide.ui.theme.isLight
 
 fun pulseSegmentedShape(index: Int, count: Int): RoundedCornerShape {
     val outer = PulseCurveShapes.CardCorner
-    val inner = 8.dp
+    val inner = 4.dp
     return when {
         count <= 1 -> RoundedCornerShape(outer)
         index == 0 -> RoundedCornerShape(topStart = outer, topEnd = outer, bottomStart = inner, bottomEnd = inner)
@@ -77,6 +105,34 @@ fun pulseSegmentedShapes(index: Int, count: Int): ListItemShapes = ListItemDefau
     selectedShape = PulseCurveShapes.CardRound,
     pressedShape = PulseCurveShapes.InnerRound
 )
+
+/** Squash-on-press with an expressive spatial spring, ripple, and clip — Orion-Store signature modifier. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+fun Modifier.springClick(
+    shape: Shape = RoundedCornerShape(20.dp),
+    enabled: Boolean = true,
+    onClick: () -> Unit
+): Modifier = composed {
+    val interactionSource = remember { MutableInteractionSource() }
+    val pressed by interactionSource.collectIsPressedAsState()
+    val scale by animateFloatAsState(
+        targetValue = if (pressed && enabled) 0.94f else 1f,
+        animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
+        label = "spring_press"
+    )
+    this
+        .graphicsLayer {
+            scaleX = scale
+            scaleY = scale
+        }
+        .clip(shape)
+        .clickable(
+            interactionSource = interactionSource,
+            indication = ripple(),
+            enabled = enabled,
+            onClick = onClick
+        )
+}
 
 class MorphShape(
     private val morph: Morph,
@@ -169,6 +225,353 @@ fun TonalIcon(
             tint = fg,
             modifier = Modifier.size(size * 0.54f)
         )
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+fun OrionChoice(
+    selected: Boolean,
+    label: String,
+    modifier: Modifier = Modifier,
+    icon: ImageVector? = null,
+    enabled: Boolean = true,
+    onClick: () -> Unit
+) {
+    ToggleButton(
+        checked = selected,
+        onCheckedChange = { onClick() },
+        enabled = enabled,
+        shapes = ToggleButtonDefaults.shapes(),
+        colors = ToggleButtonDefaults.tonalToggleButtonColors(),
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 9.dp),
+        modifier = modifier
+    ) {
+        if (icon != null) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                modifier = Modifier.size(ToggleButtonDefaults.IconSize)
+            )
+            Spacer(Modifier.width(6.dp))
+        }
+        Text(
+            text = label,
+            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+fun <T> OrionConnectedGroup(
+    items: List<T>,
+    selected: T,
+    label: (T) -> String,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    onSelect: (T) -> Unit
+) {
+    Row(
+        modifier = modifier,
+        horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)
+    ) {
+        items.forEachIndexed { idx, item ->
+            val checked = item == selected
+            ToggleButton(
+                checked = checked,
+                onCheckedChange = {
+                    if (!checked) onSelect(item)
+                },
+                enabled = enabled,
+                shapes = when {
+                    items.size <= 1 -> ToggleButtonDefaults.shapes()
+                    idx == 0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
+                    idx == items.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
+                    else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
+                },
+                colors = ToggleButtonDefaults.tonalToggleButtonColors(),
+                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
+                modifier = Modifier.weight(1f)
+            ) {
+                Text(
+                    text = label(item),
+                    fontWeight = if (checked) FontWeight.Bold else FontWeight.Medium,
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+fun OrionHeaderAction(
+    icon: ImageVector,
+    contentDescription: String?,
+    modifier: Modifier = Modifier,
+    showDot: Boolean = false,
+    enabled: Boolean = true,
+    onClick: () -> Unit
+) {
+    val cs = MaterialTheme.colorScheme
+    Box(modifier = modifier) {
+        FilledTonalIconButton(
+            onClick = onClick,
+            enabled = enabled,
+            shapes = IconButtonDefaults.shapes(),
+            colors = IconButtonDefaults.filledTonalIconButtonColors(
+                containerColor = cs.surfaceContainerHigh,
+                contentColor = cs.onSurfaceVariant
+            )
+        ) {
+            Icon(imageVector = icon, contentDescription = contentDescription)
+        }
+        if (showDot) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(top = 6.dp, end = 6.dp)
+                    .size(7.dp)
+                    .clip(CircleShape)
+                    .background(cs.primary)
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+fun OrionSection(
+    title: String,
+    accentColor: Color,
+    isOledActive: Boolean = false,
+    modifier: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    val cs = MaterialTheme.colorScheme
+    val (_, titleFg) = tonal(accentColor)
+    val containerMod = if (isOledActive) {
+        Modifier
+            .fillMaxWidth()
+            .background(Color.Black, PulseCurveShapes.CardRound)
+            .clip(PulseCurveShapes.CardRound)
+    } else {
+        Modifier
+            .fillMaxWidth()
+            .clip(PulseCurveShapes.CardRound)
+    }
+
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 6.dp)
+    ) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleSmallEmphasized,
+            color = titleFg,
+            modifier = Modifier.padding(start = 16.dp, top = 6.dp, bottom = 8.dp)
+        )
+        Surface(
+            shape = PulseCurveShapes.CardRound,
+            color = Color.Transparent,
+            border = if (isOledActive) BorderStroke(1.dp, cs.outlineVariant.copy(alpha = 0.50f)) else null
+        ) {
+            Column(
+                modifier = containerMod,
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+                content = content
+            )
+        }
+    }
+}
+
+@Composable
+fun OrionRow(
+    icon: ImageVector,
+    accentColor: Color,
+    title: String,
+    isOledActive: Boolean,
+    modifier: Modifier = Modifier,
+    onClick: (() -> Unit)? = null,
+    trailing: (@Composable () -> Unit)? = null
+) {
+    val cs = MaterialTheme.colorScheme
+    val rowMod = modifier
+        .fillMaxWidth()
+        .clip(RoundedCornerShape(4.dp))
+        .let { m -> if (onClick != null) m.clickable(onClick = onClick) else m }
+
+    ListItem(
+        headlineContent = {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleMedium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        },
+        leadingContent = { TonalIcon(icon, accentColor) },
+        trailingContent = trailing,
+        colors = ListItemDefaults.colors(
+            containerColor = if (isOledActive) Color.Black else cs.surfaceContainer
+        ),
+        modifier = rowMod
+    )
+}
+
+@Composable
+fun OrionToggle(
+    icon: ImageVector,
+    accentColor: Color,
+    title: String,
+    checked: Boolean,
+    isOledActive: Boolean,
+    onCheckedChange: (Boolean) -> Unit
+) {
+    OrionRow(
+        icon = icon,
+        accentColor = accentColor,
+        title = title,
+        isOledActive = isOledActive,
+        onClick = { onCheckedChange(!checked) },
+        trailing = {
+            Switch(
+                checked = checked,
+                onCheckedChange = onCheckedChange,
+                thumbContent = {
+                    Icon(
+                        imageVector = if (checked) Icons.Rounded.Check else Icons.Rounded.Close,
+                        contentDescription = null,
+                        modifier = Modifier.size(SwitchDefaults.IconSize)
+                    )
+                }
+            )
+        }
+    )
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+fun OrionStatHero(
+    caption: String,
+    value: String,
+    accentColor: Color,
+    isOledActive: Boolean,
+    modifier: Modifier = Modifier,
+    detail: String? = null,
+    leading: (@Composable () -> Unit)? = null,
+    trailing: (@Composable () -> Unit)? = null
+) {
+    val cs = MaterialTheme.colorScheme
+    val (tonalBg, tonalFg) = tonal(accentColor)
+    val bg = if (isOledActive) Color.Black else tonalBg
+    val fg = if (isOledActive) cs.onSurface else tonalFg
+    val border = if (isOledActive) BorderStroke(1.dp, accentColor.copy(alpha = 0.55f)) else null
+
+    Surface(
+        shape = PulseCurveShapes.CardRound,
+        color = bg,
+        border = border,
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 18.dp, vertical = 16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            leading?.invoke()
+
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = caption,
+                    style = MaterialTheme.typography.labelLarge,
+                    color = fg.copy(alpha = 0.78f)
+                )
+                AnimatedContent(
+                    targetState = value,
+                    transitionSpec = {
+                        (slideInVertically { it } + fadeIn()) togetherWith
+                            (slideOutVertically { -it } + fadeOut())
+                    },
+                    label = "stat_hero_val"
+                ) { target ->
+                    Text(
+                        text = target,
+                        style = MaterialTheme.typography.headlineMediumEmphasized.copy(
+                            fontFeatureSettings = "tnum"
+                        ),
+                        fontWeight = FontWeight.ExtraBold,
+                        color = fg,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                if (!detail.isNullOrBlank()) {
+                    Text(
+                        text = detail,
+                        style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
+                        color = fg.copy(alpha = 0.78f),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(top = 2.dp)
+                    )
+                }
+            }
+
+            trailing?.invoke()
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+fun OrionSheetTitle(
+    title: String,
+    icon: ImageVector,
+    modifier: Modifier = Modifier,
+    trailing: (@Composable () -> Unit)? = null
+) {
+    val cs = MaterialTheme.colorScheme
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        Box(
+            modifier = Modifier
+                .size(44.dp)
+                .background(cs.primaryContainer, MaterialShapes.Cookie6Sided.toShape()),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = cs.onPrimaryContainer,
+                modifier = Modifier.size(21.dp)
+            )
+        }
+        Text(
+            text = title,
+            style = MaterialTheme.typography.headlineSmallEmphasized,
+            color = cs.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f)
+        )
+        trailing?.invoke()
     }
 }
 
