@@ -50,6 +50,7 @@ import androidx.compose.material.icons.rounded.Replay
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -334,7 +335,7 @@ fun WheelScreen(
             .fillMaxSize()
             .verticalScroll(scrollState)
             .navigationBarsPadding()
-            .padding(bottom = 86.dp)
+            .padding(bottom = 68.dp)
     ) {
         PageHeader(
             title = strings.tabWheel,
@@ -410,38 +411,52 @@ fun WheelScreen(
             }
         }
 
-        // Elimination pool status row if active
+        // Elimination pool status row if active (large crisp pill + tonal reset button)
         if (noRepeatMode && (eliminatedIds.isNotEmpty() || pendingEliminateMap[currentWheel.id] != null)) {
             val pendingCount = if (pendingEliminateMap[currentWheel.id] != null && pendingEliminateMap[currentWheel.id] !in eliminatedIds) 1 else 0
             val remaining = (currentWheel.items.count { it.id !in eliminatedIds } - pendingCount).coerceAtLeast(0)
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 18.dp, vertical = 2.dp),
+                    .padding(horizontal = 16.dp, vertical = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Text(
-                    text = strings.poolRemaining(remaining, currentWheel.items.size),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = cs.primary
-                )
-                TextButton(
+                Surface(
+                    shape = CircleShape,
+                    color = if (isOledActive) Color.Black else cs.secondaryContainer,
+                    border = if (isOledActive) BorderStroke(1.dp, cs.primary.copy(alpha = 0.45f)) else null
+                ) {
+                    Text(
+                        text = strings.poolRemaining(remaining, currentWheel.items.size),
+                        style = MaterialTheme.typography.titleSmallEmphasized.copy(fontFeatureSettings = "tnum"),
+                        fontWeight = FontWeight.Bold,
+                        color = if (isOledActive) cs.primary else cs.onSecondaryContainer,
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
+                    )
+                }
+
+                FilledTonalButton(
                     onClick = {
                         DecideHaptics.lightTick(context)
                         eliminatedMap[currentWheel.id] = emptySet()
                         pendingEliminateMap.remove(currentWheel.id)
                     },
                     enabled = !isSpinning,
-                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp)
+                    shapes = ButtonDefaults.shapes(),
+                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp)
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.Refresh,
                         contentDescription = null,
-                        modifier = Modifier.size(16.dp)
+                        modifier = Modifier.size(18.dp)
                     )
-                    Spacer(Modifier.width(4.dp))
-                    Text(strings.btnResetPool, style = MaterialTheme.typography.labelMedium)
+                    Spacer(Modifier.width(6.dp))
+                    Text(
+                        text = strings.btnResetPool,
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.SemiBold
+                    )
                 }
             }
         }
@@ -460,11 +475,11 @@ fun WheelScreen(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(vertical = 18.dp, horizontal = 14.dp),
+                    .padding(vertical = 12.dp, horizontal = 14.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Box(
-                    modifier = Modifier.size(296.dp),
+                    modifier = Modifier.size(276.dp),
                     contentAlignment = Alignment.Center
                 ) {
                     SpinWheelCanvas(
@@ -474,7 +489,7 @@ fun WheelScreen(
                         rimColor = cs.surfaceContainerHighest,
                         dividerColor = cs.surface,
                         modifier = Modifier
-                            .size(278.dp)
+                            .size(260.dp)
                             .align(Alignment.BottomCenter)
                     )
 
@@ -495,7 +510,7 @@ fun WheelScreen(
                     Box(
                         modifier = Modifier
                             .align(Alignment.BottomCenter)
-                            .padding(bottom = 111.dp)
+                            .padding(bottom = 102.dp)
                             .size(56.dp)
                             .springClick(shape = hubShape, enabled = !isSpinning) {
                                 DecideHaptics.navClick(context)
@@ -513,7 +528,7 @@ fun WheelScreen(
                     }
                 }
 
-                Spacer(Modifier.height(8.dp))
+                Spacer(Modifier.height(4.dp))
                 Text(
                     text = strings.wheelTapOrSwipe,
                     style = MaterialTheme.typography.labelMedium,
@@ -522,7 +537,7 @@ fun WheelScreen(
             }
         }
 
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(10.dp))
 
         // Winner Result Card (Orion-Store StatHero)
         AnimatedVisibility(
@@ -568,7 +583,7 @@ fun WheelScreen(
                             )
                         }
                     },
-                    modifier = Modifier.padding(bottom = 12.dp)
+                    modifier = Modifier.padding(bottom = 10.dp)
                 )
             }
         }
