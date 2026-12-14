@@ -1,6 +1,9 @@
 package com.m3e.decide.ui.screens
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -22,8 +25,11 @@ import androidx.compose.material.icons.rounded.Casino
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.DonutLarge
 import androidx.compose.material.icons.rounded.History
+import androidx.compose.material.icons.rounded.MonetizationOn
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
@@ -37,6 +43,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -56,11 +63,12 @@ import com.m3e.decide.ui.components.TonalIcon
 import com.m3e.decide.ui.components.pulseSegmentedShape
 import com.m3e.decide.ui.theme.LocalStrings
 import com.m3e.decide.ui.theme.PulseCurveShapes
+import kotlinx.coroutines.delay
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-private enum class HistoryFilter { ALL, WHEEL, DICE }
+private enum class HistoryFilter { ALL, WHEEL, DICE, COIN }
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -68,6 +76,7 @@ fun HistorySheet(
     records: List<DecisionRecord>,
     onDismiss: () -> Unit,
     onDeleteRecord: (DecisionRecord) -> Unit,
+    onRestoreRecord: (DecisionRecord) -> Unit,
     onClearAll: () -> Unit
 ) {
     val context = LocalContext.current
@@ -75,12 +84,22 @@ fun HistorySheet(
     val cs = MaterialTheme.colorScheme
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var filter by remember { mutableStateOf(HistoryFilter.ALL) }
+    var recentlyDeleted by remember { mutableStateOf<DecisionRecord?>(null) }
+
+    LaunchedEffect(recentlyDeleted?.id) {
+        val current = recentlyDeleted ?: return@LaunchedEffect
+        delay(3200L)
+        if (recentlyDeleted?.id == current.id) {
+            recentlyDeleted = null
+        }
+    }
 
     val filtered = remember(records, filter) {
         when (filter) {
             HistoryFilter.ALL -> records
             HistoryFilter.WHEEL -> records.filter { it.kind == DecisionKind.WHEEL }
             HistoryFilter.DICE -> records.filter { it.kind == DecisionKind.DICE }
+            HistoryFilter.COIN -> records.filter { it.kind == DecisionKind.COIN }
         }
     }
 
@@ -113,6 +132,7 @@ fun HistorySheet(
                 if (records.isNotEmpty()) {
                     TextButton(onClick = {
                         DecideHaptics.lightTick(context)
+                        recentlyDeleted = null
                         onClearAll()
                     }) {
                         Text(strings.historyClear, color = cs.error)
@@ -129,7 +149,8 @@ fun HistorySheet(
                 listOf(
                     HistoryFilter.ALL to strings.historyAll,
                     HistoryFilter.WHEEL to strings.historyWheel,
-                    HistoryFilter.DICE to strings.historyDice
+                    HistoryFilter.DICE to strings.historyDice,
+                    HistoryFilter.COIN to strings.historyCoin
                 ).forEach { (itemFilter, label) ->
                     FilterChip(
                         selected = filter == itemFilter,
@@ -157,7 +178,7 @@ fun HistorySheet(
                 LazyColumn(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .heightIn(min = 180.dp, max = 440.dp)
+                        .heightIn(min = 180.dp, max = 420.dp)
                         .padding(horizontal = 16.dp),
                     verticalArrangement = Arrangement.spacedBy(3.dp)
                 ) {
@@ -171,6 +192,7 @@ fun HistorySheet(
                             onDismiss = { direction ->
                                 if (direction == SwipeToDismissBoxValue.EndToStart) {
                                     DecideHaptics.lightTick(context)
+                                    recentlyDeleted = rec
                                     onDeleteRecord(rec)
                                 }
                             },
@@ -211,13 +233,14 @@ fun HistorySheet(
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                                 ) {
+                                    val (kindIcon, kindAccent) = when (rec.kind) {
+                                        DecisionKind.WHEEL -> Icons.Rounded.DonutLarge to cs.primary
+                                        DecisionKind.DICE -> Icons.Rounded.Casino to cs.tertiary
+                                        DecisionKind.COIN -> Icons.Rounded.MonetizationOn to cs.secondary
+                                    }
                                     TonalIcon(
-                                        icon = if (rec.kind == DecisionKind.WHEEL) {
-                                            Icons.Rounded.DonutLarge
-                                        } else {
-                                            Icons.Rounded.Casino
-                                        },
-                                        accentColor = if (rec.kind == DecisionKind.WHEEL) cs.primary else cs.tertiary
+                                        icon = kindIcon,
+                                        accentColor = kindAccent
                                     )
 
                                     Column(modifier = Modifier.weight(1f)) {
@@ -254,6 +277,53 @@ fun HistorySheet(
                                         color = cs.onSurfaceVariant
                                     )
                                 }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Inline Undo banner inside the ModalBottomSheet window so it is never hidden behind the sheet
+            AnimatedVisibility(
+                visible = recentlyDeleted != null,
+                enter = fadeIn(),
+                exit = fadeOut()
+            ) {
+                recentlyDeleted?.let { pending ->
+                    Surface(
+                        shape = PulseCurveShapes.CardRound,
+                        color = cs.primaryContainer,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp)
+                            .padding(top = 10.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(start = 16.dp, end = 8.dp, top = 6.dp, bottom = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = strings.historyDeleted,
+                                style = MaterialTheme.typography.bodyMedium,
+                                fontWeight = FontWeight.Medium,
+                                color = cs.onPrimaryContainer,
+                                modifier = Modifier.weight(1f)
+                            )
+                            FilledTonalButton(
+                                onClick = {
+                                    DecideHaptics.lightTick(context)
+                                    onRestoreRecord(pending)
+                                    recentlyDeleted = null
+                                },
+                                shapes = ButtonDefaults.shapes(),
+                                colors = ButtonDefaults.filledTonalButtonColors(
+                                    containerColor = cs.primary,
+                                    contentColor = cs.onPrimary
+                                )
+                            ) {
+                                Text(strings.btnUndo, fontWeight = FontWeight.SemiBold)
                             }
                         }
                     }

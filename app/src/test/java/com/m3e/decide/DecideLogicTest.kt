@@ -1,5 +1,6 @@
 package com.m3e.decide
 
+import com.m3e.decide.data.CoinSide
 import com.m3e.decide.data.DecideEngine
 import com.m3e.decide.data.DecisionKind
 import com.m3e.decide.data.DecisionRecord
@@ -126,5 +127,30 @@ class DecideLogicTest {
         )
         val parsedRecord = DecisionRecord.fromJson(record.toJson())
         assertEquals(record, parsedRecord)
+
+        val coinRecord = DecisionRecord(
+            id = "rec_2",
+            kind = DecisionKind.COIN,
+            title = "3×Coin",
+            resultText = "2 H · 1 T",
+            detail = "H · T · H",
+            timestampMs = 1765432200000L
+        )
+        val parsedCoin = DecisionRecord.fromJson(coinRecord.toJson())
+        assertEquals(coinRecord, parsedCoin)
+    }
+
+    @Test
+    fun flipCoins_clampsCountAndBalancesHeadsTails() {
+        val rng = Random(2026L)
+        assertEquals(1, DecideEngine.flipCoins(0, rng).size)
+        assertEquals(5, DecideEngine.flipCoins(99, rng).size)
+
+        var heads = 0
+        val trials = 1000
+        repeat(trials) {
+            if (DecideEngine.flipCoins(1, rng).first() == CoinSide.HEADS) heads++
+        }
+        assertTrue("Expected roughly balanced coin flips around 500, got $heads", heads in 430..570)
     }
 }

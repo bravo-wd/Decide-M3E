@@ -20,7 +20,9 @@ enum class DieType(val sides: Int, val label: String) {
     D20(20, "D20")
 }
 
-enum class DecisionKind { WHEEL, DICE }
+enum class DecisionKind { WHEEL, DICE, COIN }
+
+enum class CoinSide { HEADS, TAILS }
 
 data class WheelItem(
     val id: String,
@@ -203,6 +205,13 @@ object DecideEngine {
             } else {
                 random.nextInt(dieType.sides) + 1
             }
+        }
+    }
+
+    fun flipCoins(count: Int, random: Random = defaultRandom): List<CoinSide> {
+        val safeCount = count.coerceIn(1, 5)
+        return List(safeCount) {
+            if (random.nextBoolean()) CoinSide.HEADS else CoinSide.TAILS
         }
     }
 }

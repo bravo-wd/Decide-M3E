@@ -225,6 +225,55 @@ object DecideHaptics {
         vibrateTouch(vibrator, effect)
     }
 
+    fun coinFlick(context: Context) {
+        if (!DecideStore.hapticsEnabled.value) return
+        val vibrator = resolveVibrator(context) ?: return
+        resolveCapabilities(vibrator)
+
+        val effect = when {
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && supportsClick && supportsTick -> {
+                VibrationEffect.startComposition()
+                    .addPrimitive(VibrationEffect.Composition.PRIMITIVE_CLICK, 0.78f, 0)
+                    .addPrimitive(VibrationEffect.Composition.PRIMITIVE_TICK, 0.36f, 65)
+                    .compose()
+            }
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && supportsClick -> {
+                VibrationEffect.startComposition()
+                    .addPrimitive(VibrationEffect.Composition.PRIMITIVE_CLICK, 0.78f)
+                    .compose()
+            }
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q -> {
+                VibrationEffect.createPredefined(VibrationEffect.EFFECT_CLICK)
+            }
+            else -> VibrationEffect.createOneShot(12L, 180)
+        }
+        vibrateTouch(vibrator, effect)
+    }
+
+    fun coinLand(context: Context) {
+        if (!DecideStore.hapticsEnabled.value) return
+        val vibrator = resolveVibrator(context) ?: return
+        resolveCapabilities(vibrator)
+
+        val effect = when {
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && supportsThud -> {
+                VibrationEffect.startComposition()
+                    .addPrimitive(VibrationEffect.Composition.PRIMITIVE_THUD, 0.94f)
+                    .compose()
+            }
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && supportsClick -> {
+                VibrationEffect.startComposition()
+                    .addPrimitive(VibrationEffect.Composition.PRIMITIVE_CLICK, 0.94f)
+                    .compose()
+            }
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q -> {
+                VibrationEffect.createPredefined(VibrationEffect.EFFECT_HEAVY_CLICK)
+            }
+            else -> VibrationEffect.createOneShot(20L, 225)
+        }
+        vibrateTouch(vibrator, effect)
+    }
+
     private fun resolveVibrator(context: Context): Vibrator? {
         val vibrator = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             (context.getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as? VibratorManager)?.defaultVibrator

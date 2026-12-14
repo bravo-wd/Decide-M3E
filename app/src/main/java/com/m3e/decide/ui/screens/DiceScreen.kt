@@ -546,7 +546,11 @@ private fun DieTile(
                     .padding(tileSize * 0.21f)
             )
         } else {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            val d4OpticalTopPad = if (dieType == DieType.D4) tileSize * 0.14f else 0.dp
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                modifier = Modifier.padding(top = d4OpticalTopPad)
+            ) {
                 Text(
                     text = value.toString(),
                     style = if (tileSize >= 100.dp) {

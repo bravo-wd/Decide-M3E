@@ -33,6 +33,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Casino
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.DonutLarge
+import androidx.compose.material.icons.rounded.MonetizationOn
 import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.ButtonDefaults
@@ -73,6 +74,7 @@ import androidx.core.view.WindowCompat
 import com.m3e.decide.data.DecideStore
 import com.m3e.decide.haptics.DecideHaptics
 import com.m3e.decide.ui.components.MorphBlob
+import com.m3e.decide.ui.screens.CoinScreen
 import com.m3e.decide.ui.screens.DiceScreen
 import com.m3e.decide.ui.screens.HistorySheet
 import com.m3e.decide.ui.screens.SettingsScreen
@@ -168,7 +170,7 @@ private fun DecideAppShell() {
         }
     }
 
-    val pagerState = rememberPagerState(initialPage = 0, pageCount = { 3 })
+    val pagerState = rememberPagerState(initialPage = 0, pageCount = { 4 })
     val activePage by remember { derivedStateOf { pagerState.currentPage } }
 
     Scaffold(
@@ -179,7 +181,7 @@ private fun DecideAppShell() {
         Box(modifier = Modifier.fillMaxSize()) {
             HorizontalPager(
                 state = pagerState,
-                beyondViewportPageCount = 2,
+                beyondViewportPageCount = 3,
                 modifier = Modifier.fillMaxSize()
             ) { page ->
                 when (page) {
@@ -204,7 +206,15 @@ private fun DecideAppShell() {
                         onOpenHistory = { showHistorySheet = true }
                     )
 
-                    2 -> SettingsScreen(
+                    2 -> CoinScreen(
+                        isPageActive = activePage == 2 && !showHistorySheet,
+                        shakeToRoll = shakeToRoll,
+                        isOledActive = isOledActive,
+                        historyCount = history.size,
+                        onOpenHistory = { showHistorySheet = true }
+                    )
+
+                    3 -> SettingsScreen(
                         hapticsEnabled = hapticsEnabled,
                         shakeToRoll = shakeToRoll,
                         noRepeatMode = noRepeatMode,
@@ -255,7 +265,7 @@ private fun DecideAppShell() {
             OrionPillNavDock(
                 activePage = activePage,
                 pagePosition = {
-                    (pagerState.currentPage + pagerState.currentPageOffsetFraction).coerceIn(0f, 2f)
+                    (pagerState.currentPage + pagerState.currentPageOffsetFraction).coerceIn(0f, 3f)
                 },
                 isOledActive = isOledActive,
                 onSelectPage = { target ->
@@ -275,12 +285,10 @@ private fun DecideAppShell() {
             records = history,
             onDismiss = { showHistorySheet = false },
             onDeleteRecord = { rec ->
-                val removed = DecideStore.removeRecord(rec.id)
-                if (removed != null) {
-                    showToast(strings.historyDeleted, strings.btnUndo) {
-                        DecideStore.restoreRecord(removed)
-                    }
-                }
+                DecideStore.removeRecord(rec.id)
+            },
+            onRestoreRecord = { rec ->
+                DecideStore.restoreRecord(rec)
             },
             onClearAll = {
                 DecideStore.clearHistory()
@@ -311,7 +319,8 @@ private fun OrionPillNavDock(
         listOf(
             OrionTabSpec(0, strings.tabWheel, Icons.Rounded.DonutLarge),
             OrionTabSpec(1, strings.tabDice, Icons.Rounded.Casino),
-            OrionTabSpec(2, strings.tabSettings, Icons.Rounded.Settings)
+            OrionTabSpec(2, strings.tabCoin, Icons.Rounded.MonetizationOn),
+            OrionTabSpec(3, strings.tabSettings, Icons.Rounded.Settings)
         )
     }
     val fxColor = MaterialTheme.motionScheme.defaultEffectsSpec<Color>()
@@ -323,7 +332,7 @@ private fun OrionPillNavDock(
         border = if (isOledActive) {
             BorderStroke(1.dp, cs.outline.copy(alpha = 0.5f))
         } else null,
-        modifier = modifier.width(276.dp)
+        modifier = modifier.width(332.dp)
     ) {
         Box(
             modifier = Modifier
@@ -366,9 +375,9 @@ private fun OrionPillNavDock(
                                 role = Role.Tab,
                                 onClick = { onSelectPage(tab.index) }
                             )
-                            .padding(horizontal = 6.dp),
+                            .padding(horizontal = 4.dp),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(5.dp, Alignment.CenterHorizontally)
+                        horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally)
                     ) {
                         OrionNavIcon(
                             icon = tab.icon,
@@ -378,7 +387,7 @@ private fun OrionPillNavDock(
                         )
                         Text(
                             text = tab.label,
-                            style = MaterialTheme.typography.labelMedium,
+                            style = MaterialTheme.typography.labelSmall,
                             fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
                             color = fg,
                             maxLines = 1,

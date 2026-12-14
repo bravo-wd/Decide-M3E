@@ -164,6 +164,7 @@ fun WheelScreen(
 
     // Track eliminated item IDs per wheel when noRepeatMode is enabled
     val eliminatedMap = remember { mutableStateMapOf<String, Set<String>>() }
+    val pendingEliminateMap = remember { mutableStateMapOf<String, String?>() }
     val eliminatedIds = eliminatedMap[currentWheel.id].orEmpty()
 
     val activeItems = remember(currentWheel, noRepeatMode, eliminatedIds) {
@@ -175,13 +176,11 @@ fun WheelScreen(
         }
     }
 
-    // Auto-clear eliminated state if remaining drops below 2 before next display
-    LaunchedEffect(currentWheel.id, noRepeatMode, eliminatedIds) {
-        if (noRepeatMode && eliminatedIds.isNotEmpty()) {
-            val rem = currentWheel.items.count { it.id !in eliminatedIds }
-            if (rem == 0) {
-                eliminatedMap[currentWheel.id] = emptySet()
-            }
+    // Reset stale pending/eliminated state when noRepeatMode turns off
+    LaunchedEffect(noRepeatMode) {
+        if (!noRepeatMode) {
+            pendingEliminateMap.clear()
+            eliminatedMap.clear()
         }
     }
 
@@ -249,8 +248,21 @@ fun WheelScreen(
 
     fun launchSpin(extraVelocityTurns: Int = 0) {
         if (isSpinning) return
-        val itemsForSpin = if (noRepeatMode && eliminatedIds.isNotEmpty()) {
-            val rem = currentWheel.items.filterNot { it.id in eliminatedIds }
+        val pendingId = pendingEliminateMap.remove(currentWheel.id)
+        if (noRepeatMode && pendingId != null) {
+            val updated = (eliminatedMap[currentWheel.id].orEmpty()) + pendingId
+            val remCount = currentWheel.items.count { it.id !in updated }
+            if (remCount < 2) {
+                eliminatedMap[currentWheel.id] = emptySet()
+                onShowToast(strings.poolExhaustedReset)
+            } else {
+                eliminatedMap[currentWheel.id] = updated
+            }
+        }
+
+        val currentEliminated = eliminatedMap[currentWheel.id].orEmpty()
+        val itemsForSpin = if (noRepeatMode && currentEliminated.isNotEmpty()) {
+            val rem = currentWheel.items.filterNot { it.id in currentEliminated }
             if (rem.size < 2) {
                 eliminatedMap[currentWheel.id] = emptySet()
                 onShowToast(strings.poolExhaustedReset)
@@ -303,15 +315,8 @@ fun WheelScreen(
                     )
                 )
                 if (noRepeatMode) {
-                    val updated = (eliminatedMap[currentWheel.id].orEmpty()) + winner.id
-                    val leftCount = currentWheel.items.count { it.id !in updated }
-                    if (leftCount <= 1) {
-                        // Reset cleanly after the final/penultimate pick so user won't get stuck on 1 item
-                        eliminatedMap[currentWheel.id] = emptySet()
-                        onShowToast(strings.poolExhaustedReset)
-                    } else {
-                        eliminatedMap[currentWheel.id] = updated
-                    }
+                    // Defer removing this slice until the next spin starts so the pointer stays on the winning slice
+                    pendingEliminateMap[currentWheel.id] = winner.id
                 }
             } finally {
                 isSpinning = false
@@ -437,8 +442,9 @@ fun WheelScreen(
         }
 
         // Elimination pool status row if active
-        if (noRepeatMode && eliminatedIds.isNotEmpty()) {
-            val remaining = currentWheel.items.count { it.id !in eliminatedIds }
+        if (noRepeatMode && (eliminatedIds.isNotEmpty() || pendingEliminateMap[currentWheel.id] != null)) {
+            val pendingCount = if (pendingEliminateMap[currentWheel.id] != null && pendingEliminateMap[currentWheel.id] !in eliminatedIds) 1 else 0
+            val remaining = (currentWheel.items.count { it.id !in eliminatedIds } - pendingCount).coerceAtLeast(0)
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -455,6 +461,7 @@ fun WheelScreen(
                     onClick = {
                         DecideHaptics.lightTick(context)
                         eliminatedMap[currentWheel.id] = emptySet()
+                        pendingEliminateMap.remove(currentWheel.id)
                     },
                     enabled = !isSpinning,
                     contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp)
@@ -506,11 +513,12 @@ fun WheelScreen(
                                 if (isSpinning) return@pointerInput
                                 val cx = size.width / 2f
                                 val cy = size.height / 2f
+                                val minHubRadiusPx = 30.dp.toPx()
                                 detectDragGestures(
                                     onDragStart = { cumulativeDrag = 0f },
                                     onDragEnd = {
-                                        if (abs(cumulativeDrag) > 22f) {
-                                            launchSpin(extraVelocityTurns = if (abs(cumulativeDrag) > 90f) 2 else 0)
+                                        if (cumulativeDrag > 22f) {
+                                            launchSpin(extraVelocityTurns = if (cumulativeDrag > 90f) 2 else 0)
                                         }
                                     },
                                     onDrag = { change, dragAmount ->
@@ -519,14 +527,19 @@ fun WheelScreen(
                                         val prevY = change.position.y - dragAmount.y - cy
                                         val curX = change.position.x - cx
                                         val curY = change.position.y - cy
+                                        // Ignore near-center touches where angle jumps rapidly
+                                        if (kotlin.math.hypot(curX, curY) < minHubRadiusPx) return@detectDragGestures
                                         val a1 = atan2(prevY, prevX)
                                         val a2 = atan2(curY, curX)
                                         var dDeg = ((a2 - a1) * (180.0 / PI)).toFloat()
                                         if (dDeg > 180f) dDeg -= 360f
                                         if (dDeg < -180f) dDeg += 360f
-                                        cumulativeDrag += dDeg
-                                        scope.launch {
-                                            rotationAnim.snapTo(rotationAnim.value + dDeg)
+                                        // One-way clockwise ratchet: disallow counter-clockwise rotation
+                                        if (dDeg > 0f) {
+                                            cumulativeDrag += dDeg
+                                            scope.launch {
+                                                rotationAnim.snapTo(rotationAnim.value + dDeg)
+                                            }
                                         }
                                     }
                                 )
@@ -675,6 +688,7 @@ fun WheelScreen(
             onSave = { updated ->
                 onSaveWheel(updated)
                 eliminatedMap[updated.id] = emptySet()
+                pendingEliminateMap.remove(updated.id)
                 editingWheel = null
             },
             onDelete = {
