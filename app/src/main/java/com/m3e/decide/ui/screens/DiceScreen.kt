@@ -10,6 +10,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -330,7 +331,7 @@ fun DiceScreen(
                     .padding(vertical = 22.dp, horizontal = 14.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                val dieTileSize = when (dieCount) {
+                val desiredTileSize = when (dieCount) {
                     1 -> 124.dp
                     2 -> 108.dp
                     3, 4 -> 96.dp
@@ -343,36 +344,45 @@ fun DiceScreen(
                 }
                 val rows = values.chunked(columns)
 
-                Column(
-                    verticalArrangement = Arrangement.spacedBy(14.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    var globalIndex = 0
-                    rows.forEach { rowValues ->
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(14.dp, Alignment.CenterHorizontally),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            rowValues.forEach { faceValue ->
-                                val idx = globalIndex++
-                                val locked = idx in lockedIndices
-                                val tileModifier = if (locked) {
-                                    Modifier
-                                } else {
-                                    Modifier.graphicsLayer {
-                                        scaleX = tumbleScale.value
-                                        scaleY = tumbleScale.value
-                                        rotationZ = tumbleTilt.value * (if (idx % 2 == 0) 1f else -1f)
+                BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+                    val gap = if (columns == 3) 12.dp else 14.dp
+                    val dieTileSize = minOf(
+                        desiredTileSize,
+                        (maxWidth - gap * (columns - 1)) / columns
+                    )
+
+                    Column(
+                        verticalArrangement = Arrangement.spacedBy(gap),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        var globalIndex = 0
+                        rows.forEach { rowValues ->
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(gap, Alignment.CenterHorizontally),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                rowValues.forEach { faceValue ->
+                                    val idx = globalIndex++
+                                    val locked = idx in lockedIndices
+                                    val tileModifier = if (locked) {
+                                        Modifier
+                                    } else {
+                                        Modifier.graphicsLayer {
+                                            scaleX = tumbleScale.value
+                                            scaleY = tumbleScale.value
+                                            rotationZ = tumbleTilt.value * (if (idx % 2 == 0) 1f else -1f)
+                                        }
                                     }
+                                    DieTile(
+                                        value = faceValue,
+                                        dieType = dieType,
+                                        tileSize = dieTileSize,
+                                        locked = locked,
+                                        onClick = { toggleLock(idx) },
+                                        modifier = tileModifier
+                                    )
                                 }
-                                DieTile(
-                                    value = faceValue,
-                                    dieType = dieType,
-                                    tileSize = dieTileSize,
-                                    locked = locked,
-                                    onClick = { toggleLock(idx) },
-                                    modifier = tileModifier
-                                )
                             }
                         }
                     }

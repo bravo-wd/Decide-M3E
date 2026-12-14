@@ -9,6 +9,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -18,6 +19,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
@@ -341,37 +343,42 @@ fun CoinScreen(
                     .padding(vertical = 30.dp, horizontal = 14.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                val coinSize = when (coinCount) {
-                    1 -> 178.dp
-                    2 -> 124.dp
-                    else -> 96.dp
-                }
                 val prog = flipProgress.value
                 val jumpArc = if (isFlipping) -sin(prog * PI).toFloat() * 40f * density else 0f
                 val jumpScale = if (isFlipping) 1f + sin(prog * PI).toFloat() * 0.14f else 1f
 
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterHorizontally),
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    for (idx in 0 until coinCount) {
-                        val sA = startAngles.getOrElse(idx) { 0f }
-                        val tA = targetAngles.getOrElse(idx) { 0f }
-                        val angle = if (isFlipping) {
-                            sA + (tA - sA) * prog
-                        } else {
-                            if (sides.getOrElse(idx) { CoinSide.HEADS } == CoinSide.TAILS) 180f else 0f
-                        }
+                BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+                    val gap = if (coinCount == 3) 12.dp else 16.dp
+                    val desired = when (coinCount) {
+                        1 -> 178.dp
+                        2 -> 124.dp
+                        else -> 92.dp
+                    }
+                    val coinSize = minOf(desired, (maxWidth - gap * (coinCount - 1)) / coinCount)
 
-                        CoinDisc(
-                            angleDeg = angle,
-                            coinSize = coinSize,
-                            preset = activePreset,
-                            density = density,
-                            jumpY = jumpArc,
-                            jumpScale = jumpScale
-                        )
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(gap, Alignment.CenterHorizontally),
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        for (idx in 0 until coinCount) {
+                            val sA = startAngles.getOrElse(idx) { 0f }
+                            val tA = targetAngles.getOrElse(idx) { 0f }
+                            val angle = if (isFlipping) {
+                                sA + (tA - sA) * prog
+                            } else {
+                                if (sides.getOrElse(idx) { CoinSide.HEADS } == CoinSide.TAILS) 180f else 0f
+                            }
+
+                            CoinDisc(
+                                angleDeg = angle,
+                                coinSize = coinSize,
+                                preset = activePreset,
+                                density = density,
+                                jumpY = jumpArc,
+                                jumpScale = jumpScale
+                            )
+                        }
                     }
                 }
 
@@ -499,7 +506,7 @@ private fun CoinDisc(
         color = outerBg,
         border = BorderStroke(3.dp, rimColor),
         modifier = Modifier
-            .size(coinSize)
+            .requiredSize(coinSize)
             .graphicsLayer {
                 rotationX = angleDeg
                 translationY = jumpY
