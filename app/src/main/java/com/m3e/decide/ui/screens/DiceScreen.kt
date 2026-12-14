@@ -1,6 +1,5 @@
 package com.m3e.decide.ui.screens
 
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
@@ -406,8 +405,8 @@ fun DiceScreen(
             },
             accentColor = cs.primary,
             isOledActive = isOledActive,
-            trailing = {
-                AnimatedVisibility(visible = lockedIndices.isNotEmpty()) {
+            trailing = if (lockedIndices.isNotEmpty()) {
+                {
                     FilledTonalIconButton(
                         onClick = {
                             DecideHaptics.diceLock(context, false)
@@ -422,7 +421,7 @@ fun DiceScreen(
                         )
                     }
                 }
-            }
+            } else null
         )
 
         Spacer(Modifier.height(14.dp))

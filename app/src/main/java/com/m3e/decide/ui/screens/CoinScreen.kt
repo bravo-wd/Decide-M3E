@@ -1,6 +1,5 @@
 package com.m3e.decide.ui.screens
 
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.tween
@@ -351,8 +350,8 @@ fun CoinScreen(
             },
             accentColor = cs.primary,
             isOledActive = isOledActive,
-            trailing = {
-                AnimatedVisibility(visible = headsTotal + tailsTotal > 0) {
+            trailing = if (headsTotal + tailsTotal > 0) {
+                {
                     FilledTonalIconButton(
                         onClick = {
                             DecideHaptics.lightTick(context)
@@ -368,7 +367,7 @@ fun CoinScreen(
                         )
                     }
                 }
-            }
+            } else null
         )
 
         Spacer(Modifier.height(14.dp))

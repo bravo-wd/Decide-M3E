@@ -3,6 +3,7 @@ package com.m3e.decide.ui.components
 import android.graphics.Matrix
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -503,15 +504,20 @@ fun OrionStatHero(
     ) {
         Box(modifier = Modifier.fillMaxWidth()) {
             watermarkIcon?.let { icon ->
+                val watermarkOffsetX by animateDpAsState(
+                    targetValue = if (trailing != null) (-68).dp else 12.dp,
+                    animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
+                    label = "watermark_shift"
+                )
                 Icon(
                     imageVector = icon,
                     contentDescription = null,
                     tint = if (isOledActive) accentColor else fg,
                     modifier = Modifier
                         .align(Alignment.BottomEnd)
-                        .offset(x = 12.dp, y = 20.dp)
-                        .size(112.dp)
-                        .alpha(0.11f)
+                        .offset(x = watermarkOffsetX, y = 22.dp)
+                        .size(86.dp)
+                        .alpha(0.09f)
                 )
             }
 

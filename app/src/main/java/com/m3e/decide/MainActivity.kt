@@ -68,12 +68,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.input.pointer.PointerEventPass
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.input.pointer.positionChange
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
@@ -190,9 +191,36 @@ private fun DecideAppShell() {
     }
 
     val density = LocalDensity.current
-    val hideTriggerPx = with(density) { 26.dp.toPx() }
-    val showTriggerPx = with(density) { 18.dp.toPx() }
+    val hideTriggerPx = with(density) { 20.dp.toPx() }
+    val showTriggerPx = with(density) { 14.dp.toPx() }
     val bottomInsetPx = WindowInsets.navigationBars.getBottom(density)
+
+    // Only react when verticalScroll actually consumes vertical scroll offsets (content overflows under tab bar)
+    val dockScrollObserver = remember(hideTriggerPx, showTriggerPx) {
+        object : NestedScrollConnection {
+            var accumDy = 0f
+            override fun onPostScroll(
+                consumed: Offset,
+                available: Offset,
+                source: NestedScrollSource
+            ): Offset {
+                if (source == NestedScrollSource.UserInput && consumed.y != 0f) {
+                    if ((accumDy > 0f && consumed.y < 0f) || (accumDy < 0f && consumed.y > 0f)) {
+                        accumDy = 0f
+                    }
+                    accumDy += consumed.y
+                    if (accumDy <= -hideTriggerPx) {
+                        dockVisible = false
+                        accumDy = 0f
+                    } else if (accumDy >= showTriggerPx) {
+                        dockVisible = true
+                        accumDy = 0f
+                    }
+                }
+                return Offset.Zero
+            }
+        }
+    }
 
     val dockDrop by animateFloatAsState(
         targetValue = if (dockVisible) 0f else 1f,
@@ -213,37 +241,7 @@ private fun DecideAppShell() {
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .pointerInput(hideTriggerPx, showTriggerPx) {
-                    awaitPointerEventScope {
-                        var accX = 0f
-                        var accY = 0f
-                        while (true) {
-                            val event = awaitPointerEvent(PointerEventPass.Initial)
-                            val active = event.changes.firstOrNull { it.pressed }
-                            if (active == null) {
-                                accX = 0f
-                                accY = 0f
-                            } else {
-                                val delta = active.positionChange()
-                                accX += delta.x
-                                accY += delta.y
-                                val absX = kotlin.math.abs(accX)
-                                val absY = kotlin.math.abs(accY)
-                                if (absY > absX * 1.4f) {
-                                    if (accY <= -hideTriggerPx) {
-                                        dockVisible = false
-                                        accX = 0f
-                                        accY = 0f
-                                    } else if (accY >= showTriggerPx) {
-                                        dockVisible = true
-                                        accX = 0f
-                                        accY = 0f
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
+                .nestedScroll(dockScrollObserver)
         ) {
             HorizontalPager(
                 state = pagerState,
@@ -341,8 +339,8 @@ private fun DecideAppShell() {
                     .navigationBarsPadding()
                     .padding(bottom = 10.dp)
                     .graphicsLayer {
-                        translationY = dockDrop * (size.height + bottomInsetPx + 36.dp.toPx())
-                        alpha = (1f - dockDrop * 1.25f).coerceIn(0f, 1f)
+                        // Pure translationY avoids HWUI offscreen shadow-box artifact seen with intermediate alpha
+                        translationY = dockDrop * (size.height + bottomInsetPx + 52.dp.toPx())
                     }
             )
         }
